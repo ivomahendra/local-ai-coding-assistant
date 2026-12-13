@@ -2,7 +2,7 @@
 
 - Date created: 2026-12-13
 - Inventory captured: 2026-12-13
-- Status: inventory complete; generation benchmark pending
+- Status: initial smoke benchmarks complete; 9B output-field diagnosis pending
 - Related phase: Phase 1 — Ollama Model Manager & Benchmark
 
 ## Objective
@@ -63,6 +63,29 @@ After reviewing the inventory, run the opt-in generation task for each installed
 
 Each command sends one fixed coding prompt to the selected installed model. No model is downloaded or removed. Ollama is asked to keep the model loaded for five minutes after the request. Run them sequentially, not concurrently.
 
+## Initial smoke benchmark results (2026-12-13)
+
+Both commands completed successfully using the same fixed prompt, `temperature=0`, `seed=42`, and `num_predict=256`. These are single-run smoke measurements, not statistically stable performance results.
+
+| Metric | `frob/qwen3.5-instruct:4b` | `qwen3.5:9b` |
+|---|---:|---:|
+| Wall time | 23.168 s | 45.689 s |
+| Model load | 3.751 s | 3.220 s |
+| Prompt tokens | 89 | 87 |
+| Prompt evaluation | 2.918 s | 5.202 s |
+| Generated tokens | 189 | 256 |
+| Generation time | 16.492 s | 37.262 s |
+| Generation speed | 11.46 tokens/s | 6.87 tokens/s |
+| Done reason | `stop` | `length` |
+| Returned `response` | Non-empty Python function | Empty string |
+| CPU/GPU placement after run | 90% / 10% | 94% / 6% |
+
+The 4B run returned a plausible implementation of `normalize_path_parts`, but no unit tests were run; correctness is not yet established. In this one run it generated tokens about 1.67x faster than 9B.
+
+The 9B run reached the 256-token generation limit (`done_reason=length`) and its API `response` field was empty. This does not prove the model failed the coding task: the current diagnostic script records only `response` and does not record whether Ollama returned a separate `thinking` field. A follow-up instrumentation change records whether thinking exists and its character count, without persisting the thinking text. Re-run the 9B smoke test after pulling that change before drawing a quality conclusion.
+
+GPU placement remains limited on this 2 GiB MX330: Ollama reported 90% CPU / 10% GPU for 4B and 94% CPU / 6% GPU for 9B. These percentages describe placement, not measured GPU speedup.
+
 ## Measurements to review
 
 - Exact model identity and size; Ollama client/server version.
@@ -84,4 +107,4 @@ Reports are written under `data/`, which is ignored by Git. Inspect and redact m
 
 ## Current outcome
 
-Inventory completed successfully on 2026-12-13. No generation benchmark has been run yet. No performance claim or final model selection has been made.
+Inventory and two initial single-run smoke benchmarks completed on 2026-12-13. The 4B run returned code at 11.46 tokens/s; the 9B run generated at 6.87 tokens/s but returned an empty response field at the 256-token limit. 9B output diagnosis and functional correctness tests remain pending. No final model selection has been made.
