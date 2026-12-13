@@ -2,7 +2,7 @@
 
 - Date created: 2026-12-13
 - Inventory captured: 2026-12-13
-- Status: initial smoke benchmarks complete; 9B output-field diagnosis pending
+- Status: initial smoke benchmarks and 9B output-field diagnosis complete; extended-token recheck pending
 - Related phase: Phase 1 — Ollama Model Manager & Benchmark
 
 ## Objective
@@ -86,6 +86,40 @@ The 9B run reached the 256-token generation limit (`done_reason=length`) and its
 
 GPU placement remains limited on this 2 GiB MX330: Ollama reported 90% CPU / 10% GPU for 4B and 94% CPU / 6% GPU for 9B. These percentages describe placement, not measured GPU speedup.
 
+
+## 9B output-field recheck (2026-12-13)
+
+After pulling the instrumentation update, the 9B smoke benchmark was repeated with the same 256-token cap:
+
+| Metric | Recheck |
+|---|---:|
+| Wall time | 44.279 s |
+| Model load | 3.254 s |
+| Prompt tokens | 87 |
+| Prompt evaluation | 5.198 s |
+| Generated tokens | 256 |
+| Generation time | 35.822 s |
+| Generation speed | 7.15 tokens/s |
+| Done reason | `length` |
+| Thinking present | Yes |
+| Thinking characters | 927 |
+| Response characters | 0 |
+| CPU/GPU placement after run | 94% / 6% |
+| GPU VRAM used after run | 1,265 MiB of 2,048 MiB |
+| GPU temperature after run | 67 C |
+
+This confirms that Ollama returned a non-empty `thinking` field while the final `response` field remained empty. Generation stopped at the configured 256-token limit. This is consistent with the token budget being exhausted before a final answer was produced, but this single result does not establish exactly how the model allocates tokens internally. Do not treat the empty final response as evidence that the model cannot solve the coding task.
+
+The initial inventory in this report showed the 4B model still loaded from the previous run because its five-minute keep-alive period had not expired. The post-benchmark `ollama ps` sample showed the 9B model at 94% CPU / 6% GPU. The latter is the relevant post-run placement observation for this recheck.
+
+### Extended-token recheck
+
+The diagnostic script now accepts `--num-predict`; its default remains 256 to preserve the original smoke-test behavior. Run a controlled follow-up with a larger generation budget:
+
+    python scripts/ollama_diagnostics.py --benchmark --model qwen3.5:9b --num-predict 1024 --output data/benchmarks/exp-0001-qwen3.5-9b-1024.json
+
+Review `done_reason`, `thinking_present`, `thinking_characters`, `response_characters`, `generated_tokens`, and `tokens_per_second`. Do not publish or commit the raw JSON report. The extended-token run is intended to establish whether the model reaches a final response; functional correctness still requires reviewing and testing the returned code.
+
 ## Measurements to review
 
 - Exact model identity and size; Ollama client/server version.
@@ -107,4 +141,4 @@ Reports are written under `data/`, which is ignored by Git. Inspect and redact m
 
 ## Current outcome
 
-Inventory and two initial single-run smoke benchmarks completed on 2026-12-13. The 4B run returned code at 11.46 tokens/s; the 9B run generated at 6.87 tokens/s but returned an empty response field at the 256-token limit. 9B output diagnosis and functional correctness tests remain pending. No final model selection has been made.
+Inventory, initial smoke benchmarks, and a 9B output-field recheck completed on 2026-12-13. The 4B run returned code at 11.46 tokens/s, with a correctness bug found in manual review. The 9B recheck generated at 7.15 tokens/s, populated a 927-character thinking field, and returned no final response before reaching the 256-token limit. An extended-token recheck and functional correctness tests remain pending. No final model selection has been made.
