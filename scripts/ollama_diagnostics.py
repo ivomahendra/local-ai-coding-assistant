@@ -122,6 +122,9 @@ def run_benchmark(base_url: str, model: str, timeout: int) -> dict[str, Any]:
         "generation_seconds": round(eval_ns / 1e9, 3),
         "tokens_per_second": round(eval_count / (eval_ns / 1e9), 2) if eval_ns > 0 else None,
         "done_reason": result.get("done_reason"),
+        "thinking_present": bool(result.get("thinking")),
+        "thinking_characters": len(result.get("thinking") or ""),
+        "response_characters": len(result.get("response") or ""),
         "response": result.get("response", ""),
         "total_duration_seconds": round((result.get("total_duration") or 0) / 1e9, 3),
     }
