@@ -89,11 +89,11 @@ def collect_inventory(base_url: str) -> dict[str, Any]:
             "running": running.get("models", [])}
 
 
-def run_benchmark(base_url: str, model: str, timeout: int) -> dict[str, Any]:
+def run_benchmark(base_url: str, model: str, timeout: int, num_predict: int) -> dict[str, Any]:
     payload = {
         "model": model, "prompt": BENCHMARK_PROMPT, "stream": False,
         "keep_alive": "5m",
-        "options": {"temperature": 0, "seed": 42, "num_predict": 256},
+        "options": {"temperature": 0, "seed": 42, "num_predict": num_predict},
     }
     request = urllib.request.Request(
         f"{base_url.rstrip('/')}/api/generate",
@@ -137,6 +137,8 @@ def main() -> int:
     parser.add_argument("--benchmark", action="store_true",
                         help="Run one generation task; loads the selected installed model.")
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--num-predict", type=int, default=256,
+                        help="Maximum generated tokens for the benchmark (default: 256).")
     parser.add_argument("--output", type=Path, help="Optional local JSON report path.")
     args = parser.parse_args()
 
@@ -151,7 +153,7 @@ def main() -> int:
             if args.model not in available:
                 raise RuntimeError(
                     f"Model '{args.model}' is not installed. Installed models: {available}")
-            report["benchmark"] = run_benchmark(args.base_url, args.model, args.timeout)
+            report["benchmark"] = run_benchmark(args.base_url, args.model, args.timeout, args.num_predict)
             report["system_after_benchmark"] = collect_system_info()
     except RuntimeError as exc:
         report["error"] = str(exc)
