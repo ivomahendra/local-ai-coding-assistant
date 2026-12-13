@@ -1,24 +1,51 @@
 # EXP-0001: Establish local Ollama baseline
 
 - Date created: 2026-12-13
-- Status: planned; execution date pending
+- Inventory captured: 2026-12-13
+- Status: inventory complete; generation benchmark pending
 - Related phase: Phase 1 — Ollama Model Manager & Benchmark
 
 ## Objective
 
-Capture a reproducible inventory and baseline generation measurement for the already-installed qwen3.5:9b model on the target Arch Linux laptop before downloading or selecting any additional model.
+Capture a reproducible inventory and baseline generation measurements for models already installed on the target Arch Linux laptop before downloading or selecting additional models.
 
-## Known environment from prior diagnostics
+## Confirmed environment (inventory run)
 
-- Arch Linux, KDE Plasma / Wayland
-- Intel Core i7-1165G7, 4 cores / 8 threads
-- Approximately 31.1 GiB RAM
-- NVIDIA GeForce MX330, 2 GiB VRAM
-- Ollama 0.40.22-1; ollama-vulkan 0.40.22-1; CUDA package not installed
-- qwen3.5:9b, Q4_K_M, approximately 6.3 GB
-- Historical observation: ollama ps showed approximately 94% CPU / 6% GPU.
+- OS/kernel: Arch Linux, kernel `7.3.7-arch1-1`, x86_64
+- CPU: Intel Core i7-1165G7, 4 cores / 8 threads
+- RAM: 32,630,260 KiB total (~31.1 GiB); 22,678,324 KiB available (~21.6 GiB) at capture time
+- Swap: 8,157,436 KiB total (~7.8 GiB), all free at capture time
+- GPU: NVIDIA GeForce MX330, 2,048 MiB VRAM
+- NVIDIA sample: 1,085 MiB used, 910 MiB free, 0% utilization, 50 C
+- Python: 3.14.10
+- Ollama API/server version: 0.40.21
+- CLI reports: `ollama version is 0.40.21`, with warning `client version is 0.40.22`
+- Ollama base URL: `http://127.0.0.1:11434`
 
-These are historical observations and must be reconfirmed.
+The machine has sufficient system RAM for controlled local inference experiments, but the MX330's 2 GiB VRAM is a significant constraint. Do not assume a large model can be fully GPU-resident.
+
+## Installed models at capture time
+
+| Model tag | Reported size | Quantization | Capabilities / role |
+|---|---:|---|---|
+| `qwen3.5:9b` | 6.55 GB | Q4_K_M | completion, vision, tools, thinking |
+| `frob/qwen3.5-instruct:4b` | 3.39 GB | Q4_K_M | completion, vision, tools, thinking |
+| `qwen2.5:14b` | 8.99 GB | Q4_K_M | completion, tools |
+| `nomic-embed-text:latest` | 274 MB | F16 | embeddings; 768 dimensions; context 2048 |
+
+Note: the `frob/qwen3.5-instruct:4b` tag reports parameter size 4.7B in Ollama metadata. Preserve the exact tag and metadata in future measurements; do not silently rename it.
+
+## Runtime observation at capture time
+
+The running model was `frob/qwen3.5-instruct:4b`:
+
+- `ollama ps` reported approximately 90% CPU / 10% GPU.
+- Runtime context reported: 4096.
+- `/api/ps` reported approximately 334 MB model VRAM allocation.
+- NVIDIA sample showed 910 MiB free VRAM and 0% utilization at the instant of inventory capture; GPU utilization is an instantaneous sample and does not contradict a prior/nearby model placement report.
+- `qwen3.5:9b` and `qwen2.5:14b` were installed but not running at capture time.
+
+This confirms that Vulkan/GPU participation is present but limited. It does not establish a speedup or coding-quality advantage. The 4B model is a candidate for the first controlled benchmark; 9B is the comparison candidate.
 
 ## Procedure
 
@@ -26,26 +53,35 @@ From the repository root:
 
     python scripts/ollama_diagnostics.py --output data/benchmarks/ollama-inventory.json
 
-The first command is read-only: no text generation, model download, deletion, or configuration change.
+The inventory command is read-only: no text generation, model download, deletion, or configuration change.
 
-After reviewing the inventory, run the opt-in generation task:
+After reviewing the inventory, run the opt-in generation task for each installed candidate:
+
+    python scripts/ollama_diagnostics.py --benchmark --model frob/qwen3.5-instruct:4b --output data/benchmarks/exp-0001-qwen3.5-instruct-4b.json
 
     python scripts/ollama_diagnostics.py --benchmark --model qwen3.5:9b --output data/benchmarks/exp-0001-qwen3.5-9b.json
 
-The second command sends one fixed coding prompt to the selected model. The model must already be installed. Ollama is asked to keep it loaded for five minutes after the request.
+Each command sends one fixed coding prompt to the selected installed model. No model is downloaded or removed. Ollama is asked to keep the model loaded for five minutes after the request. Run them sequentially, not concurrently.
 
 ## Measurements to review
 
-- Model identity and size; Ollama version.
+- Exact model identity and size; Ollama client/server version.
 - CPU, available RAM, swap, GPU memory and utilization.
-- Model placement reported by ollama ps and /api/ps.
+- Model placement reported by `ollama ps` and `/api/ps`.
 - Model load time, prompt evaluation time, generation time, token counts, and tokens/second.
 - Whether the generated function satisfies the task; this requires code review and tests.
+- Stability, temperature, and resource pressure during generation.
+
+A single prompt is only a smoke benchmark. It is not enough to select a production coding model or claim parity with a larger model.
+
+## Version mismatch follow-up
+
+The CLI warning indicates a client/server version discrepancy (0.40.22 client versus 0.40.21 API/server). Record package versions and service executable path before changing or reinstalling anything. Do not upgrade or alter the Ollama installation until the benchmark is complete unless a reproducible compatibility failure is found.
 
 ## Safety and privacy
 
-Reports are written under data/, which is ignored by Git. Review and redact machine-specific details before sharing. Do not commit raw diagnostic reports by default.
+Reports are written under `data/`, which is ignored by Git. Inspect and redact machine-specific details before sharing. Do not commit raw diagnostic reports by default. The checked-in experiment record contains a summarized inventory only.
 
 ## Current outcome
 
-Not run yet. No performance claim or model selection has been made.
+Inventory completed successfully on 2026-12-13. No generation benchmark has been run yet. No performance claim or final model selection has been made.
