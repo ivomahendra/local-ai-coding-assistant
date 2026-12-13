@@ -80,7 +80,7 @@ Both commands completed successfully using the same fixed prompt, `temperature=0
 | Returned `response` | Non-empty Python function | Empty string |
 | CPU/GPU placement after run | 90% / 10% | 94% / 6% |
 
-The 4B run returned a plausible implementation of `normalize_path_parts`, but no unit tests were run; correctness is not yet established. In this one run it generated tokens about 1.67x faster than 9B.
+The 4B run returned an implementation of `normalize_path_parts` at 11.46 tokens/s. Manual review found an edge-case correctness bug: its `if stack: stack.pop()` branch removes a previously preserved leading `..`. For example, input parts `["..", ".."]` incorrectly collapses to `.` instead of preserving `../..`. No unit tests were run during the benchmark. Treat the 4B output as a failed correctness sample despite its higher throughput. In this one run it generated tokens about 1.67x faster than 9B.
 
 The 9B run reached the 256-token generation limit (`done_reason=length`) and its API `response` field was empty. This does not prove the model failed the coding task: the current diagnostic script records only `response` and does not record whether Ollama returned a separate `thinking` field. A follow-up instrumentation change records whether thinking exists and its character count, without persisting the thinking text. Re-run the 9B smoke test after pulling that change before drawing a quality conclusion.
 
