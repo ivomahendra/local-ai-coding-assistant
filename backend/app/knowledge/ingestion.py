@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import ipaddress
-import json
 import re
 import socket
 import sqlite3
@@ -313,7 +312,7 @@ def chunk_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) 
 
 
 def create_job(source_id: str, db_path: Path | None = None) -> dict:
-    from backend.app.knowledge.registry import get_source
+    from backend.app.knowledge.service import get_source
 
     source = get_source(source_id)
     if source is None or not source.enabled:
@@ -324,7 +323,7 @@ def create_job(source_id: str, db_path: Path | None = None) -> dict:
     job_id = str(uuid.uuid4())
     now = _utc_now()
     initialize_database(db_path)
-    with _connect(db_path) as connection:
+    with _connection(db_path) as connection:
         connection.execute(
             """INSERT INTO ingestion_jobs
                (job_id, source_id, canonical_url, status, created_at, updated_at)
@@ -336,7 +335,7 @@ def create_job(source_id: str, db_path: Path | None = None) -> dict:
 
 def get_job(job_id: str, db_path: Path | None = None) -> dict | None:
     initialize_database(db_path)
-    with _connect(db_path) as connection:
+    with _connection(db_path) as connection:
         row = connection.execute(
             "SELECT * FROM ingestion_jobs WHERE job_id = ?", (job_id,)
         ).fetchone()
@@ -345,7 +344,7 @@ def get_job(job_id: str, db_path: Path | None = None) -> dict | None:
 
 def list_jobs(limit: int = 50, db_path: Path | None = None) -> list[dict]:
     initialize_database(db_path)
-    with _connect(db_path) as connection:
+    with _connection(db_path) as connection:
         rows = connection.execute(
             "SELECT * FROM ingestion_jobs ORDER BY created_at DESC LIMIT ?", (limit,)
         ).fetchall()
@@ -355,10 +354,10 @@ def list_jobs(limit: int = 50, db_path: Path | None = None) -> list[dict]:
 def run_ingestion_job(job_id: str, db_path: Path | None = None) -> None:
     """Fetch, parse, deduplicate, chunk, and persist one queued job."""
 
-    from backend.app.knowledge.registry import get_source
+    from backend.app.knowledge.service import get_source
 
     initialize_database(db_path)
-    with _connect(db_path) as connection:
+    with _connection(db_path) as connection:
         job = connection.execute(
             "SELECT * FROM ingestion_jobs WHERE job_id = ?", (job_id,)
         ).fetchone()
@@ -393,7 +392,7 @@ def run_ingestion_job(job_id: str, db_path: Path | None = None) -> None:
         retrieved_at = _utc_now()
         domain = expected_host.lower()
 
-        with _connect(db_path) as connection:
+        with _connection(db_path) as connection:
             existing = connection.execute(
                 """SELECT document_id FROM knowledge_documents
                    WHERE source_id=? AND canonical_url=? AND content_hash=?""",
@@ -446,7 +445,7 @@ def run_ingestion_job(job_id: str, db_path: Path | None = None) -> None:
                 (document_id, retrieved_at, job_id),
             )
     except Exception as exc:  # Persist a concise error; never store response bodies.
-        with _connect(db_path) as connection:
+        with _connection(db_path) as connection:
             connection.execute(
                 """UPDATE ingestion_jobs SET status='failed', error=?,
                    updated_at=? WHERE job_id=?""",
@@ -462,7 +461,7 @@ def search_knowledge(query: str, limit: int = 8, db_path: Path | None = None) ->
         return []
     fts_query = " OR ".join(f'"{term}"' for term in terms[:12])
     initialize_database(db_path)
-    with _connect(db_path) as connection:
+    with _connection(db_path) as connection:
         rows = connection.execute(
             """SELECT f.chunk_id, f.document_id, f.title, f.content,
                       f.source_id, f.canonical_url,
