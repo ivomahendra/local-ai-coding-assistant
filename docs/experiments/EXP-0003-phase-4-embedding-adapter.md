@@ -101,3 +101,21 @@ This is a test-fixture correction; no production adapter behavior was changed.
 - [ ] User must pull the correction and rerun `python -m pytest -q`.
 - [ ] Live embedding probe against the local Ollama model is still pending.
 - [ ] Do not claim Increment 4.1 tests pass until the user supplies the rerun output.
+
+
+## User verification of Increment 4.2 (2026-12-15)
+
+The user installed the `knowledge` extra and reported:
+
+- `python -m pytest -q`: **20 passed, 1 warning in 0.62s**.
+- The only warning is Starlette's deprecation notice for using `httpx` with `starlette.testclient`, recommending `httpx2`; it did not fail tests.
+- Starting a second Uvicorn process on port 8765 returned `[Errno 98] Address already in use`. The existing server was still serving requests; the user successfully called both API endpoints, so this was a duplicate-server/port conflict rather than an application failure.
+- `POST /knowledge/index/rebuild` returned `{"collection":"knowledge_chunks","total_chunks":3,"indexed_chunks":3,"vector_size":768}`.
+- `GET /knowledge/search/semantic?q=Python%20tutorial` returned 3 chunks with provenance and vector scores (approximately 0.645–0.673).
+- All returned document rows retained `verification_status: pending` and `license: review_required`; semantic similarity must not be confused with source/license verification.
+
+Increment 4.2 is therefore verified in the user's local environment.
+
+## Increment 4.3 — Hybrid retrieval
+
+Added SQLite FTS5 + Qdrant semantic candidate fusion using Reciprocal Rank Fusion (RRF). The implementation preserves per-modality ranks, source labels, and the fused score. Unit tests cover overlap rewards, deterministic ordering, limit enforcement, and hybrid composition. User execution of the new test suite and endpoint remains pending.
