@@ -284,30 +284,24 @@ def chunk_text(text: str, size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) 
     if not text.strip():
         return []
 
-    paragraphs = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
-    units: list[str] = []
-    for paragraph in paragraphs:
-        if len(paragraph) <= size:
-            units.append(paragraph)
-        else:
-            units.extend(paragraph[index : index + size] for index in range(0, len(paragraph), size))
-
+    normalized = text.strip()
     chunks: list[str] = []
-    current = ""
-    for unit in units:
-        candidate = f"{current}\n\n{unit}" if current else unit
-        if len(candidate) <= size:
-            current = candidate
-            continue
-        if current:
-            chunks.append(current)
-        prefix = current[-overlap:] if current and overlap else ""
-        current = f"{prefix}\n{unit}" if prefix else unit
-        while len(current) > size:
-            chunks.append(current[:size])
-            current = current[size - overlap :] if overlap else current[size:]
-    if current:
-        chunks.append(current)
+    start = 0
+    while start < len(normalized):
+        end = min(start + size, len(normalized))
+        if end < len(normalized):
+            search_start = start + size // 2
+            paragraph_break = normalized.rfind("\n\n", search_start, end)
+            word_break = normalized.rfind(" ", search_start, end)
+            boundary = max(paragraph_break, word_break)
+            if boundary > search_start:
+                end = boundary
+        chunk = normalized[start:end].strip()
+        if chunk:
+            chunks.append(chunk)
+        if end >= len(normalized):
+            break
+        start = max(start + 1, end - overlap)
     return chunks
 
 
