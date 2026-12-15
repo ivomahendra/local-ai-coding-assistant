@@ -1,1 +1,1 @@
-"""Programming knowledge catalog, acquisition, and local indexing."""\n
+"""Programming knowledge catalog, acquisition, and local indexing."""
