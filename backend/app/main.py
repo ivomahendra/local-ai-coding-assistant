@@ -13,7 +13,7 @@ from backend.app.knowledge.ingestion import (
 )
 from backend.app.knowledge.schemas import KnowledgeCatalogResponse, KnowledgeSourcesResponse
 from backend.app.knowledge.embeddings import EmbeddingError
-from backend.app.knowledge.indexing import rebuild_vector_index, search_semantic
+from backend.app.knowledge.indexing import rebuild_vector_index, search_hybrid, search_semantic
 from backend.app.knowledge.vector_store import VectorStoreError
 from backend.app.knowledge.service import get_source, list_categories, list_sources
 
@@ -129,6 +129,19 @@ async def semantic_knowledge_search(
 
     try:
         results = search_semantic(q, limit=limit)
+    except (EmbeddingError, VectorStoreError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return {"query": q, "results": results, "total": len(results)}
+
+@app.get("/knowledge/search/hybrid", tags=["knowledge"])
+async def hybrid_knowledge_search(
+    q: str = Query(min_length=2, max_length=300),
+    limit: int = Query(default=8, ge=1, le=20),
+) -> dict:
+    """Combine SQLite FTS5 and local Qdrant semantic retrieval with RRF."""
+
+    try:
+        results = search_hybrid(q, limit=limit)
     except (EmbeddingError, VectorStoreError, RuntimeError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {"query": q, "results": results, "total": len(results)}
