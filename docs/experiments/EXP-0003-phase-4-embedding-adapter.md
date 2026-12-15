@@ -43,3 +43,37 @@ The model name can be overridden through `OLLAMA_EMBEDDING_MODEL`. Do not run em
 ## Next increment
 
 Implement Qdrant local persistent collection management, deterministic point IDs, chunk backfill from SQLite, and semantic search. Then add hybrid rank fusion with FTS5 and run a live embedding smoke test. Treat embedding model or vector dimension changes as an index migration.
+
+
+## First local test run and test-fixture correction (2026-12-15)
+
+The user pulled commit `f1cdc70` and ran `python -m pytest -q`:
+
+```text
+1 failed, 16 passed, 1 warning in 0.31s
+```
+
+The only failure was `test_rejects_non_finite_values`. The test attempted to construct an HTTPX response with `json={"embeddings": [[float("nan")]]}`. HTTPX's JSON encoder rejects NaN while constructing the mock response, before the embedding adapter can inspect the returned vector. The adapter consequently surfaced its generic request error, so the test never reached the finite-value guard.
+
+The user's `ollama show nomic-embed-text:latest` output independently confirmed:
+- Architecture: `nomic-bert`
+- Parameters: 137M
+- Context length: 2048
+- Embedding length: 768
+- Quantization: F16
+- Capability: embedding
+- License shown by Ollama: Apache License 2.0
+
+### Correction committed
+
+Commit `9649cb001dbb440067126fdec997781d79c0ac0a` changes the test fixture to send raw JSON bytes containing `1e999`. This is valid JSON number syntax that Python's JSON parser converts to positive infinity, allowing the adapter's `math.isfinite` validation to be exercised without HTTPX's `json=` encoder rejecting the fixture first.
+
+This is a test-fixture correction; no production adapter behavior was changed.
+
+### Pending re-verification
+
+- [x] Root cause identified from the traceback.
+- [x] Test fixture corrected and committed.
+- [ ] User must pull the correction and rerun `python -m pytest -q`.
+- [ ] Live embedding probe against the local Ollama model is still pending.
+- [ ] Do not claim Increment 4.1 tests pass until the user supplies the rerun output.
