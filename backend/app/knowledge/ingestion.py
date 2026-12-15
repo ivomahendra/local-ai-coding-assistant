@@ -457,11 +457,13 @@ def search_knowledge(query: str, limit: int = 8, db_path: Path | None = None) ->
     initialize_database(db_path)
     with _connection(db_path) as connection:
         rows = connection.execute(
-            """SELECT f.chunk_id, f.document_id, f.title, f.content,
-                      f.source_id, f.canonical_url,
+            """SELECT knowledge_chunks_fts.chunk_id, knowledge_chunks_fts.document_id,
+                      knowledge_chunks_fts.title, knowledge_chunks_fts.content,
+                      knowledge_chunks_fts.source_id, knowledge_chunks_fts.canonical_url,
                       d.license, d.trust_level, d.verification_status
-               FROM knowledge_chunks_fts AS f
-               JOIN knowledge_documents AS d ON d.document_id=f.document_id
+               FROM knowledge_chunks_fts
+               JOIN knowledge_documents AS d
+                 ON d.document_id=knowledge_chunks_fts.document_id
                WHERE knowledge_chunks_fts MATCH ?
                ORDER BY bm25(knowledge_chunks_fts)
                LIMIT ?""",
