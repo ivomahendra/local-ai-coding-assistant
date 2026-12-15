@@ -23,3 +23,11 @@ This sends one fixed coding prompt to the selected model. The model must already
 ## Report handling
 
 Reports are local under data/ and excluded from Git. Inspect them before sharing; they may contain hardware details and generated model output. This is a smoke measurement, not a complete coding-quality evaluation.
+
+
+## Redacted API response-shape probe
+
+    python -m py_compile scripts/ollama_api_probe.py
+    python scripts/ollama_api_probe.py --model qwen3.5:9b
+
+The probe compares short `/api/generate` and `/api/chat` requests and prints response structure, field presence/lengths, server/client package versions, and token/timing metadata. It never prints or stores generated text or thinking content. Requests can load the model and keep it resident for five minutes. See `docs/experiments/EXP-0001-ollama-baseline.md` for the current investigation.
