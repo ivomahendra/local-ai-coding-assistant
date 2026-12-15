@@ -128,3 +128,81 @@ def search_semantic(
             row["vector_score"] = match["score"]
             results.append(row)
     return results
+
+
+def reciprocal_rank_fusion(
+    keyword_results: list[dict[str, Any]],
+    semantic_results: list[dict[str, Any]],
+    *,
+    limit: int = 8,
+    rank_constant: int = 60,
+) -> list[dict[str, Any]]:
+    """Fuse keyword and semantic rankings with Reciprocal Rank Fusion (RRF).
+
+    The same chunk appearing in both candidate lists receives evidence from both
+    retrieval methods. Original modality scores are retained for inspection.
+    """
+    if rank_constant < 1:
+        raise ValueError("RRF rank constant must be positive")
+    bounded_limit = max(1, min(limit, 20))
+    fused: dict[str, dict[str, Any]] = {}
+
+    for modality, candidates in (
+        ("keyword", keyword_results),
+        ("semantic", semantic_results),
+    ):
+        for rank, candidate in enumerate(candidates, start=1):
+            chunk_id = candidate.get("chunk_id")
+            if not isinstance(chunk_id, str):
+                continue
+            entry = fused.setdefault(
+                chunk_id,
+                {
+                    **candidate,
+                    "retrieval_sources": [],
+                    "rrf_score": 0.0,
+                    "keyword_rank": None,
+                    "semantic_rank": None,
+                },
+            )
+            # Prefer the richer row if the same chunk appears in both result sets.
+            for key, value in candidate.items():
+                if value is not None:
+                    entry[key] = value
+            entry["retrieval_sources"].append(modality)
+            entry["rrf_score"] += 1.0 / (rank_constant + rank)
+            entry[f"{modality}_rank"] = rank
+
+    return sorted(
+        fused.values(),
+        key=lambda item: (-item["rrf_score"], item["chunk_id"]),
+    )[:bounded_limit]
+
+
+def search_hybrid(
+    query: str,
+    *,
+    limit: int = 8,
+    db_path: Path | None = None,
+    qdrant_path: Path | None = None,
+    collection_name: str | None = None,
+) -> list[dict[str, Any]]:
+    """Combine SQLite FTS5 keyword candidates and Qdrant semantic candidates."""
+    if not query.strip():
+        return []
+    candidate_limit = max(1, min(limit * 2, 40))
+    keyword_results = search_knowledge(
+        query, limit=candidate_limit, db_path=db_path
+    )
+    semantic_results = search_semantic(
+        query,
+        limit=candidate_limit,
+        db_path=db_path,
+        qdrant_path=qdrant_path,
+        collection_name=collection_name,
+    )
+    return reciprocal_rank_fusion(
+        keyword_results,
+        semantic_results,
+        limit=limit,
+    )
