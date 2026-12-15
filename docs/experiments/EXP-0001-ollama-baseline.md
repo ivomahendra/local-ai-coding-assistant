@@ -2,7 +2,7 @@
 
 - Date created: 2026-12-13
 - Inventory captured: 2026-12-13
-- Status: initial smoke benchmarks and 9B output-field diagnosis complete; extended-token recheck pending
+- Status: initial smoke benchmarks and 9B extended-token output-field diagnosis complete; API/template diagnosis and functional correctness tests pending
 - Related phase: Phase 1 — Ollama Model Manager & Benchmark
 
 ## Objective
@@ -120,6 +120,25 @@ The diagnostic script now accepts `--num-predict`; its default remains 256 to pr
 
 Review `done_reason`, `thinking_present`, `thinking_characters`, `response_characters`, `generated_tokens`, and `tokens_per_second`. Do not publish or commit the raw JSON report. The extended-token run is intended to establish whether the model reaches a final response; functional correctness still requires reviewing and testing the returned code.
 
+### Extended-token recheck (1,024 tokens)
+
+The user ran the extended-token benchmark after pulling the configurable `--num-predict` update. Python syntax compilation completed without error, and the benchmark report was written successfully. The summarized result:
+
+| Metric | 1,024-token recheck |
+|---|---:|
+| Wall time | 153.674 s |
+| Generated tokens | 1,024 |
+| Generation speed | 6.68 tokens/s |
+| Done reason | `length` |
+| Thinking present | Yes |
+| Thinking characters | 3,655 |
+| Response characters | 0 |
+| Returned `response` | Empty string |
+
+The larger token budget did not resolve the missing final response: generation again stopped at the configured limit, with a populated thinking field and an empty response field. This establishes the observed API output behavior for these two runs, not the underlying cause. Possible areas for a subsequent controlled diagnosis include the model's chat/template behavior, the exact Ollama API response format, and client/server compatibility. These remain hypotheses, not confirmed causes.
+
+Do not infer that the model cannot code from this benchmark alone. The fixed smoke prompt and missing final response mean no usable code was returned for functional evaluation. Before changing Ollama versions, model templates, or GPU settings, inspect the exact raw API response shape and model metadata/template in a separate diagnostic that does not persist private thinking text. Keep the raw benchmark JSON ignored and do not commit it.
+
 ## Measurements to review
 
 - Exact model identity and size; Ollama client/server version.
@@ -141,4 +160,4 @@ Reports are written under `data/`, which is ignored by Git. Inspect and redact m
 
 ## Current outcome
 
-Inventory, initial smoke benchmarks, and a 9B output-field recheck completed on 2026-12-13. The 4B run returned code at 11.46 tokens/s, with a correctness bug found in manual review. The 9B recheck generated at 7.15 tokens/s, populated a 927-character thinking field, and returned no final response before reaching the 256-token limit. An extended-token recheck and functional correctness tests remain pending. No final model selection has been made.
+Inventory, initial smoke benchmarks, and both 256-token and 1,024-token 9B output-field rechecks are complete. The 4B run returned code at 11.46 tokens/s, with a correctness bug found in manual review. The 9B 256-token run generated at 7.15 tokens/s and returned no final response; the 1,024-token run generated at 6.68 tokens/s, populated a 3,655-character thinking field, and again returned no final response before reaching the token limit. The larger budget did not resolve the observed output behavior. The underlying cause remains undiagnosed; inspect API response/template behavior before changing Ollama configuration. Functional correctness tests remain pending. No final model selection has been made.
