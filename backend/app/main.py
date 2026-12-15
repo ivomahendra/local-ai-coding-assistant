@@ -1,15 +1,23 @@
 """FastAPI application entry point."""
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 
 from backend.app.config import get_settings
+from backend.app.knowledge.ingestion import (
+    IngestionJobCreate,
+    create_job,
+    get_job,
+    list_jobs,
+    run_ingestion_job,
+    search_knowledge,
+)
 from backend.app.knowledge.schemas import KnowledgeCatalogResponse, KnowledgeSourcesResponse
 from backend.app.knowledge.service import get_source, list_categories, list_sources
 
 settings = get_settings()
 app = FastAPI(
     title="Local AI Coding Assistant API",
-    version="0.2.0",
+    version="0.3.0",
     description="Local-first API for the VS Code coding assistant.",
 )
 
@@ -63,3 +71,48 @@ async def knowledge_document_schema() -> dict:
     from backend.app.knowledge.schemas import KnowledgeDocument
 
     return KnowledgeDocument.model_json_schema()
+
+
+@app.post("/knowledge/ingestion/jobs", status_code=202, tags=["knowledge"])
+async def enqueue_knowledge_ingestion(
+    request: IngestionJobCreate, background_tasks: BackgroundTasks
+) -> dict:
+    """Queue one registered source landing page for bounded local ingestion."""
+
+    try:
+        job = create_job(request.source_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    background_tasks.add_task(run_ingestion_job, job["job_id"])
+    return job
+
+
+@app.get("/knowledge/ingestion/jobs", tags=["knowledge"])
+async def knowledge_ingestion_jobs(
+    limit: int = Query(default=50, ge=1, le=100),
+) -> dict:
+    """List recent persisted acquisition jobs."""
+
+    jobs = list_jobs(limit)
+    return {"jobs": jobs, "total": len(jobs)}
+
+
+@app.get("/knowledge/ingestion/jobs/{job_id}", tags=["knowledge"])
+async def knowledge_ingestion_job(job_id: str) -> dict:
+    """Return the persisted status of one acquisition job."""
+
+    job = get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Ingestion job not found")
+    return job
+
+
+@app.get("/knowledge/search", tags=["knowledge"])
+async def knowledge_search(
+    q: str = Query(min_length=2, max_length=300),
+    limit: int = Query(default=8, ge=1, le=20),
+) -> dict:
+    """Search locally indexed chunks using SQLite full-text search."""
+
+    results = search_knowledge(q, limit)
+    return {"query": q, "results": results, "total": len(results)}
