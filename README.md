@@ -266,12 +266,13 @@ Target eksperimen awal: 85–90% skor baseline pada kumpulan tugas yang ditentuk
 - [ ] Tambahkan administrasi sumber dan status verifikasi setelah ingestion pipeline tersedia.
 
 ### Phase 3 — Initial Knowledge Acquisition
-- [ ] Buat crawler/research queue.
-- [ ] Implementasikan pencarian dan document fetcher.
-- [ ] Implementasikan HTML/Markdown/PDF parser.
-- [ ] Implementasikan deduplication dan quality evaluation.
-- [ ] Buat indexing dan progress log.
-
+- [x] Buat persisted ingestion queue untuk sumber katalog (satu landing page per job).
+- [x] Implementasikan bounded HTTPS fetcher untuk host sumber terdaftar.
+- [x] Implementasikan HTML/plain text/Markdown parser dan PDF parser opsional.
+- [x] Implementasikan content hashing, deduplikasi per sumber/URL, dan chunking.
+- [x] Simpan metadata, provenance, chunks, dan status job ke SQLite lokal.
+- [x] Sediakan pencarian lokal awal melalui SQLite FTS5.
+- [ ] Recursive crawling, robots-aware research, quality verification, dan vector embeddings tetap menjadi pekerjaan lanjutan.
 ### Phase 4 — RAG Engine
 - [ ] Integrasikan Qdrant.
 - [ ] Integrasikan SQLite dan FTS5.
@@ -411,8 +412,8 @@ Status berikut mencerminkan tahap perencanaan, bukan klaim implementasi.
 | Target perangkat | Teridentifikasi |
 | Kandidat model | Perlu benchmark |
 | Arsitektur RAG | Dirancang |
-| Knowledge Catalog & Source Registry | Implementasi awal tersedia; ingestion belum dibuat |
-| Initial Knowledge Acquisition | Direncanakan |
+| Knowledge Catalog & Source Registry | Implementasi tersedia dan diuji lokal oleh pengguna |
+| Initial Knowledge Acquisition | Vertical slice awal tersedia di GitHub; menunggu verifikasi runtime ingestion lokal |
 | Auto Browser | Direncanakan |
 | Coding Agent | Direncanakan |
 | VS Code Extension | Direncanakan |
