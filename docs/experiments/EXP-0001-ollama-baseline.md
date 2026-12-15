@@ -2,7 +2,7 @@
 
 - Date created: 2026-12-13
 - Inventory captured: 2026-12-13
-- Status: initial smoke benchmarks and 9B extended-token output-field diagnosis complete; redacted generate/chat API probe added; API/template diagnosis and functional correctness tests pending
+- Status: initial smoke benchmarks and 9B extended-token output-field diagnosis complete; baseline generate/chat probe complete; explicit thinking-control comparison pending; API/template diagnosis and functional correctness tests pending
 - Related phase: Phase 1 — Ollama Model Manager & Benchmark
 
 ## Objective
@@ -198,3 +198,54 @@ Run after pulling the commit:
     python scripts/ollama_api_probe.py --model qwen3.5:9b
 
 Send the complete structural JSON output for analysis. Do not include raw model text, private thinking, or local blob paths. The result will help distinguish whether the empty final field is specific to the generate endpoint or also occurs through chat. This is a diagnostic comparison, not yet a confirmed root cause.
+
+
+## Baseline API probe result (2026-12-15)
+
+The user ran `scripts/ollama_api_probe.py --model qwen3.5:9b` after syncing commit `9c5bd41` and compiling the script successfully.
+
+Environment observed during this probe:
+
+- Ollama CLI: `0.40.22`
+- Arch packages: `ollama 0.40.22-2` and `ollama-vulkan 0.40.22-2`
+- Running API server: `0.40.22`
+
+Both endpoints were called with `num_predict=64`, `temperature=0`, and `seed=42`, without an explicit thinking-control field:
+
+| Metric | Generate | Chat |
+|---|---:|---:|
+| Done | true | true |
+| Done reason | `length` | `length` |
+| Generated tokens | 64 | 64 |
+| Thinking present | Yes | Yes |
+| Thinking characters | 283 | 283 |
+| Final response/content characters | 0 | 0 |
+
+Generate returned `response=""` and `thinking` with 283 characters. Chat returned `message.content=""` and `message.thinking` with 283 characters. Both requests exhausted the 64-token cap. Therefore this run confirms the same output split on both endpoints under the default thinking behavior, but it does not establish an endpoint parser defect.
+
+### Evidence-based next hypothesis: explicitly disable thinking
+
+Current Ollama thinking documentation describes a top-level `think` request field for both `/api/generate` and `/api/chat`. It also describes `/api/show` metadata as the way to inspect supported thinking values and defaults. A reported Qwen 3.5 issue describes a specific asymmetry in which `think:false` was ignored by Generate while Chat honored it; this report is a diagnostic lead, not proof that the same behavior exists in this installed Ollama build.
+
+References:
+- Ollama thinking documentation: https://github.com/ollama/ollama/blob/main/docs/capabilities/thinking.mdx
+- Ollama API parameter documentation: https://github.com/ollama/ollama/blob/main/docs/api.md
+- Qwen 3.5 Generate/Chat `think:false` issue report: https://github.com/ollama/ollama/issues/14793
+
+The probe has been updated to:
+1. Call `/api/show` and report only model capabilities and thinking metadata.
+2. Send top-level `"think": false` to both Generate and Chat.
+3. Continue reporting only response structure and field lengths, never model text or private thinking.
+
+Run the updated probe after pulling the latest commit:
+
+    python -m py_compile scripts/ollama_api_probe.py
+    python scripts/ollama_api_probe.py --model qwen3.5:9b
+
+Interpretation:
+- If Chat returns non-empty content and Generate remains empty, the endpoint asymmetry hypothesis gains support for this exact local build.
+- If both return content, disabling thinking resolves the empty-final-field behavior for this short probe; a separate coding task benchmark is still required.
+- If both remain empty with `done_reason=length`, inspect `/api/show` metadata and consider whether this model/build honors the control.
+- If `/api/show` omits thinking metadata, record that fact; do not infer unsupported behavior solely from omission.
+
+No model template, package version, GPU setting, or Modelfile has been changed. The probe is a controlled diagnostic and its results must be recorded before selecting a workaround.
