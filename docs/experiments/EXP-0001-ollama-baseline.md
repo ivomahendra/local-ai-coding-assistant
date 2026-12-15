@@ -2,7 +2,7 @@
 
 - Date created: 2026-12-13
 - Inventory captured: 2026-12-13
-- Status: initial smoke benchmarks and 9B extended-token output-field diagnosis complete; baseline generate/chat probe complete; explicit thinking-control comparison pending; API/template diagnosis and functional correctness tests pending
+- Status: initial model smoke benchmarks and API thinking-control probe complete; 9B short-response path confirmed with thinking disabled; model selection and coding-task evaluation deferred until the application workflow needs them
 - Related phase: Phase 1 — Ollama Model Manager & Benchmark
 
 ## Objective
@@ -249,3 +249,50 @@ Interpretation:
 - If `/api/show` omits thinking metadata, record that fact; do not infer unsupported behavior solely from omission.
 
 No model template, package version, GPU setting, or Modelfile has been changed. The probe is a controlled diagnostic and its results must be recorded before selecting a workaround.
+
+
+## Explicit thinking-control probe (2026-12-15)
+
+The user pulled commit `bd6fcdf`, compiled `scripts/ollama_api_probe.py` successfully, and ran the updated probe against `qwen3.5:9b`.
+
+Environment observed:
+- Ollama CLI: `0.40.22`
+- Arch packages: `ollama 0.40.22-2`, `ollama-vulkan 0.40.22-2`
+- Ollama API/server: `0.40.22`
+- Model installed: yes
+- Model capabilities: completion, vision, tools, thinking
+- Thinking metadata: supported values `false` and `true`; default `true`
+
+Both endpoints were called with explicit top-level `think: false`, deterministic generation settings, and a 64-token cap:
+
+| Metric | `/api/generate` | `/api/chat` |
+|---|---:|---:|
+| Done | true | true |
+| Done reason | `stop` | `stop` |
+| Prompt tokens | 22 | 22 |
+| Generated tokens | 2 | 2 |
+| Prompt evaluation | 0.658 s | 0.339 s |
+| Generation evaluation | 0.142 s | 0.143 s |
+| Final response/content | Present, 2 characters | Present, 2 characters |
+| Thinking field | Absent | Absent |
+
+### Conclusion
+
+For this installed model and Ollama build, explicitly setting `think: false` on both endpoints produced a short final answer and no separate thinking output. This resolves the immediate empty-final-response blocker observed in the earlier default-thinking probes. It does not prove that thinking should be disabled for every task: the application should make this a deliberate per-request policy, with the ability to enable thinking for tasks that benefit from it.
+
+The API probe is a smoke test, not a coding-quality benchmark. Do not spend more time extending this investigation unless a concrete application task exposes a reproducible failure. Keep the result as a regression reference.
+
+## Development focus and experiment exit policy (2026-12-15)
+
+The project priority is to build the usable application, not to maximize the number of diagnostic experiments. Experiments must answer a decision that blocks implementation or validate a user-visible capability.
+
+Working policy:
+1. Prefer implementing a thin, end-to-end vertical slice over building broad infrastructure or repeatedly tuning isolated benchmarks.
+2. Time-box exploratory diagnostics. Once a blocker is understood well enough to choose a safe implementation, record the evidence and proceed.
+3. Keep limits configurable and choose practical defaults that permit useful work. For example, if a default limit of 500 causes unnecessary truncation, consider 750 after checking resource and safety implications; do not preserve a restrictive value merely because it was convenient for an early test.
+4. Distinguish soft defaults from hard safety limits. Increase ordinary output, context, retry, or iteration budgets when the workflow needs them, but retain explicit ceilings, timeouts, cancellation, permission checks, and resource safeguards.
+5. Add targeted tests for critical behavior and regressions. Do not require exhaustive testing or perfect benchmark scores before moving to the next milestone.
+6. Record unresolved risks and defer non-blocking optimization. Revisit them when measurements or real usage show they matter.
+7. Every implementation increment should leave the repository in a coherent, documented state and move the roadmap toward a runnable assistant.
+
+The immediate next engineering priority is to begin the programming knowledge catalog and the first minimal RAG-backed coding workflow. Final model ranking and extensive benchmark comparisons remain deferred, not abandoned.
