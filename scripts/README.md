@@ -31,3 +31,6 @@ Reports are local under data/ and excluded from Git. Inspect them before sharing
     python scripts/ollama_api_probe.py --model qwen3.5:9b
 
 The probe compares short `/api/generate` and `/api/chat` requests and prints response structure, field presence/lengths, server/client package versions, and token/timing metadata. It never prints or stores generated text or thinking content. Requests can load the model and keep it resident for five minutes. See `docs/experiments/EXP-0001-ollama-baseline.md` for the current investigation.
+
+
+The probe now calls `/api/show` for thinking metadata and sends top-level `think: false` to both `/api/generate` and `/api/chat`. It still prints only structural summaries and does not print model text or private thinking. See the EXP-0001 experiment log for rationale and interpretation.
