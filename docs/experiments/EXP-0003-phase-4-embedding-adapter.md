@@ -146,3 +146,34 @@ The user also confirmed that the project virtual environment is active and that 
 - [ ] User must pull the fix and rerun `python -m pytest -q`.
 - [ ] User must retry `GET /knowledge/search/hybrid?q=Python%20tutorial`.
 - [ ] Do not mark Increment 4.3 verified until both checks succeed.
+
+
+## Increment 4.3 — successful local verification (2026-12-15)
+
+The user pulled commit `856e718`, which includes the missing `search_knowledge` import correction, then reran the project test suite inside `.venv`.
+
+Final test result:
+
+```text
+24 passed, 1 warning in 0.61s
+```
+
+The remaining warning is Starlette's deprecation notice about using `httpx` with `starlette.testclient` and its recommendation to install `httpx2`. It is non-fatal; no dependency change was made as part of this fix.
+
+The user also verified both hybrid API queries against the running local API:
+
+- `GET /knowledge/search/hybrid?q=Python%20tutorial` — HTTP 200, 3 results.
+- `GET /knowledge/search/hybrid?q=Python%20list%20comprehension` — HTTP 200, 3 results.
+
+The returned results include `retrieval_sources` with both `keyword` and `semantic`, the individual `keyword_rank` and `semantic_rank`, `rrf_score`, and `vector_score`. This confirms that SQLite FTS5 and Qdrant candidates are being fused and that provenance/rank metadata is returned.
+
+### Increment 4.3 status
+
+- [x] Missing import corrected.
+- [x] Full test suite passes locally: 24 passed.
+- [x] Hybrid endpoint verified for two queries: HTTP 200.
+- [x] Verification evidence recorded in this experiment log.
+
+The source metadata in these test results still reports `license: review_required` and `verification_status: pending`. Successful retrieval does not approve source licensing or establish content verification.
+
+Increment 4.3 is verified in the user's local environment.
