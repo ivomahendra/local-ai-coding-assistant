@@ -1,7 +1,7 @@
 # Local AI Coding Assistant
 
 > Dokumen arah proyek, arsitektur, dan roadmap pengembangan  
-> Status: Perencanaan arsitektur  
+> Status: Implementasi bertahap — Phase 4.3 terverifikasi lokal  
 > Bahasa: Indonesia  
 > Target: Linux lokal, VS Code, Ollama
 
@@ -241,6 +241,8 @@ Target eksperimen awal: 85–90% skor baseline pada kumpulan tugas yang ditentuk
 
 ## 13. Roadmap Pengembangan
 
+Roadmap rinci, urutan increment, dependensi, dan kriteria keluar tiap fase dipelihara di [`docs/roadmap/implementation-plan.md`](docs/roadmap/implementation-plan.md). Riwayat pengujian, termasuk kegagalan, diagnosis, koreksi, dan hasil pengujian ulang, dicatat di [`docs/testing/verification-log.md`](docs/testing/verification-log.md). Jangan menandai item selesai hanya karena kode sudah dibuat; status harus didukung bukti pengujian.
+
 ### Phase 0 — Project Foundation
 - [ ] Buat repository GitHub.
 - [ ] Tambahkan README dan aturan kerja.
@@ -349,14 +351,14 @@ Untuk agent: tool harus memiliki skema dan izin jelas; perubahan file dapat diti
 5. Jadikan batas operasional dapat dikonfigurasi dan gunakan nilai default yang praktis. Contoh: batas default 500 dapat dinaikkan menjadi 750 bila 500 terlalu membatasi pekerjaan.
 6. Bedakan default yang dapat disesuaikan dari batas keselamatan maksimum. Batas output, context, retry, dan iterasi boleh dilonggarkan dengan alasan yang jelas; timeout, cancellation, permission checks, hard ceiling, dan perlindungan resource tetap wajib.
 7. Time-box eksperimen. Setelah blocker cukup dipahami untuk memilih implementasi yang aman, catat hasil dan lanjutkan pembangunan.
-8. Catat risiko yang belum selesai dan tunda optimasi yang tidak memblokir fitur.
-4. Jangan mengganti teknologi inti tanpa alasan teknis.
-5. Catat keputusan arsitektur penting dalam ADR.
-6. Pisahkan konfigurasi, secret, data pengguna, dan source code.
-7. Jangan memasukkan source code atau credential sensitif ke RAG.
-8. Jangan menyimpan jawaban model sebagai pengetahuan tervalidasi tanpa pemeriksaan.
-9. Prioritaskan dokumentasi sesuai versi dependency.
-10. Perbarui README, roadmap, dan status implementasi setiap milestone.
+9. Catat risiko yang belum selesai dan tunda optimasi yang tidak memblokir fitur.
+10. Jangan mengganti teknologi inti tanpa alasan teknis.
+11. Catat keputusan arsitektur penting dalam ADR.
+12. Pisahkan konfigurasi, secret, data pengguna, dan source code.
+13. Jangan memasukkan source code atau credential sensitif ke RAG.
+14. Jangan menyimpan jawaban model sebagai pengetahuan tervalidasi tanpa pemeriksaan.
+15. Prioritaskan dokumentasi sesuai versi dependency.
+16. Perbarui README, roadmap, dan status implementasi setiap milestone.
 
 ## 16. Struktur Repository yang Disarankan
 
@@ -403,9 +405,9 @@ local-ai-coding-assistant/
 
 Jangan commit database Qdrant, cache, hasil crawling masif, model Ollama, credential, log privat, atau data workspace pengguna ke GitHub.
 
-## 17. Status Proyek Saat Dokumen Dibuat
+## 17. Status Proyek Terkini
 
-Status berikut mencerminkan tahap perencanaan, bukan klaim implementasi.
+Status berikut berdasarkan implementasi repository dan hasil pengujian lokal yang dilaporkan pengguna pada 2026-12-15. Rincian bukti dan kegagalan terdahulu ada di verification log.
 
 | Komponen | Status |
 |---|---|
@@ -414,11 +416,11 @@ Status berikut mencerminkan tahap perencanaan, bukan klaim implementasi.
 | Kandidat model | Perlu benchmark |
 | Arsitektur RAG | Dirancang |
 | Knowledge Catalog & Source Registry | Implementasi tersedia dan diuji lokal oleh pengguna |
-| Initial Knowledge Acquisition | Vertical slice ingestion + FTS5 berhasil diuji lokal: job completed, 3 chunk ditemukan, 10 tes lulus |
-| Auto Browser | Direncanakan |
-| Coding Agent | Direncanakan |
-| VS Code Extension | Direncanakan |
-| Website Builder Agent | Target desain |
+| Initial Knowledge Acquisition | Vertical slice ingestion + FTS5 berhasil diuji lokal; lihat verification log |
+| Auto Browser | Belum dimulai |
+| Coding Agent | Belum dimulai |
+| VS Code Extension | Belum dimulai |
+| Website Builder Agent | Belum dimulai |
 | Benchmark DeepSeek-R1 32B | Belum dijalankan |
 
 ## 18. Prinsip Akhir
