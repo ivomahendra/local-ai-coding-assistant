@@ -24,7 +24,9 @@ class Settings(BaseSettings):
 
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_default_model: str = "qwen3.5:9b"
+    ollama_embedding_model: str = "nomic-embed-text:latest"
     ollama_request_timeout_seconds: int = Field(default=180, ge=1)
+    ollama_embedding_timeout_seconds: int = Field(default=60, ge=1)
 
     app_data_dir: Path = Path("./data")
     sqlite_path: Path = Path("./data/assistant.sqlite3")
