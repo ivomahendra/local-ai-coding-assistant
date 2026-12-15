@@ -1,0 +1,45 @@
+# EXP-0003 — Phase 4 local embedding adapter
+
+## Context
+
+Phase 3's SQLite FTS5 ingestion/search vertical slice was verified locally on 2026-12-15. Phase 4 begins semantic retrieval without adding a second machine-learning runtime to the target laptop.
+
+The target environment has 32 GB RAM, an NVIDIA MX330 with 2 GB VRAM, Ollama, and the already-installed `nomic-embed-text:latest` model.
+
+## Decision
+
+Use Ollama's local `POST /api/embed` endpoint as the embedding provider. Keep HTTPX as the transport dependency. Keep Qdrant as a planned local persistent derived index and SQLite as the canonical metadata/chunk store.
+
+The optional `knowledge` extra retains `qdrant-client` but removes `sentence-transformers`; this avoids installing a separate PyTorch/Sentence Transformers stack for the initial local embedding path.
+
+## Changes committed
+
+- Added `backend/app/knowledge/embeddings.py` with a configurable Ollama embedding client.
+- Added `OLLAMA_EMBEDDING_MODEL` (default `nomic-embed-text:latest`) and `OLLAMA_EMBEDDING_TIMEOUT_SECONDS` settings.
+- Enforced a maximum batch size of 64, non-empty inputs, response-count consistency, consistent dimensions, numeric values, and finite floats.
+- Added HTTPX MockTransport unit tests for success, empty input, response count, dimensions, invalid values, blank input, and batch limit.
+- Added ADR-0003 documenting local embeddings and Qdrant local persistent mode.
+- Added Phase 4 implementation notes and updated README roadmap/status.
+
+## Verification status
+
+- [x] Changes committed to GitHub and fetched back for content verification.
+- [ ] User has not yet run the new test suite locally; no test pass is claimed for this increment.
+- [ ] No live request has yet been made to the user's Ollama embedding model from the new adapter.
+- [ ] Qdrant collection, vector backfill, semantic endpoint, and hybrid fusion are not implemented yet.
+
+## Local verification steps
+
+After pulling the latest `main`:
+
+```bash
+python -m pytest -q
+ollama list
+ollama show nomic-embed-text:latest
+```
+
+The model name can be overridden through `OLLAMA_EMBEDDING_MODEL`. Do not run embeddings on hosted services; this adapter is intentionally local-only.
+
+## Next increment
+
+Implement Qdrant local persistent collection management, deterministic point IDs, chunk backfill from SQLite, and semantic search. Then add hybrid rank fusion with FTS5 and run a live embedding smoke test. Treat embedding model or vector dimension changes as an index migration.
