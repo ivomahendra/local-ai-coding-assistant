@@ -50,22 +50,39 @@ which python
 python -m pytest -q
 ```
 
-Only after the tests pass, start the API and verify ingestion/search. Do not mark Phase 3 as locally verified until the user reports the actual test result and a successful local ingestion/search.
+## Follow-up API smoke test (2026-12-15)
+
+The user later activated `.venv`, installed the editable project successfully, and started Uvicorn successfully:
+
+- Uvicorn bound to `127.0.0.1:8765`.
+- Application startup completed.
+- `POST /knowledge/ingestion/jobs` returned HTTP `202 Accepted`.
+- API response created job `f0e99565-3a70-48e7-9e64-06ff23008254` for registered source `python-docs`, canonical URL `https://docs.python.org/3/`, initial status `queued`.
+
+This confirms the local virtual-environment setup, API startup, and ingestion-job enqueue path. It does **not** yet confirm that background ingestion completed, a document/chunks were stored, or FTS search returns results. The final job status and search result are still pending.
 
 ## Verification status
 
 - GitHub update accepted and returned the fix commit above.
-- The latest local test attempt did not reach test collection because pytest was absent from the selected system interpreter.
-- The API did not start because Uvicorn was absent from that interpreter.
-- Phase 3 remains **not locally verified**.
+- The earlier system-interpreter attempt did not reach test collection because pytest was absent from that interpreter.
+- The API initially did not start because Uvicorn was absent from that interpreter.
+- The user subsequently started the API successfully from `.venv` and received `202 Accepted` when enqueuing the Python documentation source.
+- The current report does not include the post-venv pytest output; test-suite status is therefore **not yet confirmed**.
+- Phase 3 remains **partially verified, not complete** until tests pass, the job reaches a terminal successful state, and local search retrieves the ingested content.
 - The earlier 5 passing tests were from Phase 2, before the Phase 3 ingestion tests were added; they do not validate this integration.
 
 ## Follow-up
 
-After activating and installing into `.venv`, run:
+With the API still running, query the job status:
 
 ```bash
-python -m pytest -q
+curl http://127.0.0.1:8765/knowledge/ingestion/jobs/f0e99565-3a70-48e7-9e64-06ff23008254
 ```
 
-If tests pass, start the API and verify one registered source ingestion job plus a local FTS search. Record the actual job status and test count in the next experiment entry.
+Poll if it remains `queued` or `running`. Once completed, run a relevant local knowledge search, for example:
+
+```bash
+curl --get http://127.0.0.1:8765/knowledge/search --data-urlencode "q=Python tutorial"
+```
+
+Also run `python -m pytest -q` from the activated `.venv` and record the actual output. Do not mark Phase 3 complete until both automated tests and the ingestion/search vertical slice are verified.
