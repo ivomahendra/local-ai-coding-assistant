@@ -41,9 +41,20 @@ Rebuild is a destructive refresh of the derived collection. Run it as a single p
 
 ## Not yet implemented
 
-- Hybrid rank fusion between FTS5 and vector candidates.
-- Metadata filters and retrieval evaluation.
-- Hybrid rank fusion, metadata filters, reranking, and retrieval evaluation.
+- Metadata filters, reranking, retrieval sufficiency evaluation, and retrieval benchmark.
+
+## Increment 4.3 — Hybrid rank fusion
+
+Implemented:
+
+- SQLite FTS5 and Qdrant semantic candidate retrieval in parallel sequence.
+- Reciprocal Rank Fusion (RRF) with a configurable function-level rank constant (default 60).
+- Duplicate chunks receive evidence from both modalities.
+- Results retain `keyword_rank`, `semantic_rank`, `retrieval_sources`, `vector_score` when available, and `rrf_score`.
+- Candidate pool is bounded to at most 40 per modality and final results to at most 20.
+- API endpoint: `GET /knowledge/search/hybrid?q=...`.
+
+RRF combines ranks rather than mixing raw BM25 and cosine scores, whose scales are not directly comparable. It is a baseline fusion strategy; retrieval quality still requires a curated relevance benchmark.
 
 ## Local setup for this increment
 
