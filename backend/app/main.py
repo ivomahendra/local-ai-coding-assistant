@@ -12,6 +12,9 @@ from backend.app.knowledge.ingestion import (
     search_knowledge,
 )
 from backend.app.knowledge.schemas import KnowledgeCatalogResponse, KnowledgeSourcesResponse
+from backend.app.knowledge.embeddings import EmbeddingError
+from backend.app.knowledge.indexing import rebuild_vector_index, search_semantic
+from backend.app.knowledge.vector_store import VectorStoreError
 from backend.app.knowledge.service import get_source, list_categories, list_sources
 
 settings = get_settings()
@@ -105,6 +108,30 @@ async def knowledge_ingestion_job(job_id: str) -> dict:
     if job is None:
         raise HTTPException(status_code=404, detail="Ingestion job not found")
     return job
+
+
+@app.post("/knowledge/index/rebuild", tags=["knowledge"])
+async def rebuild_knowledge_index() -> dict:
+    """Rebuild the persistent Qdrant vector index from canonical SQLite chunks."""
+
+    try:
+        return rebuild_vector_index()
+    except (EmbeddingError, VectorStoreError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/knowledge/search/semantic", tags=["knowledge"])
+async def semantic_knowledge_search(
+    q: str = Query(min_length=2, max_length=300),
+    limit: int = Query(default=8, ge=1, le=20),
+) -> dict:
+    """Retrieve semantically similar chunks using local Ollama embeddings and Qdrant."""
+
+    try:
+        results = search_semantic(q, limit=limit)
+    except (EmbeddingError, VectorStoreError, RuntimeError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return {"query": q, "results": results, "total": len(results)}
 
 
 @app.get("/knowledge/search", tags=["knowledge"])
