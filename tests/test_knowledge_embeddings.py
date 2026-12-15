@@ -56,8 +56,15 @@ def test_rejects_inconsistent_dimensions() -> None:
 
 
 def test_rejects_non_finite_values() -> None:
+    # 1e999 is valid JSON number syntax but overflows to infinity when parsed.
+    # Use raw response bytes because HTTPX's json= encoder rejects NaN/Infinity
+    # before the adapter can exercise its vector-value validation.
     with _client(
-        lambda _: httpx.Response(200, json={"embeddings": [[float("nan")]]})
+        lambda _: httpx.Response(
+            200,
+            content=b'{"embeddings":[[1e999]]}',
+            headers={"content-type": "application/json"},
+        )
     ) as client:
         with pytest.raises(EmbeddingError, match="non-finite"):
             client.embed(["one"])
