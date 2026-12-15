@@ -110,17 +110,28 @@ def main() -> int:
             print(json.dumps(report, indent=2))
             return 2
 
+        model_info = post_json(args.base_url, "/api/show", {
+            "model": args.model,
+        }, args.timeout)
+        thinking_info = model_info.get("thinking")
+        report["model_metadata"] = {
+            "capabilities": model_info.get("capabilities"),
+            "thinking": thinking_info if isinstance(thinking_info, dict) else None,
+            "thinking_metadata_present": isinstance(thinking_info, dict),
+        }
+
         options = {"temperature": 0, "seed": 42, "num_predict": args.num_predict}
         generate = post_json(args.base_url, "/api/generate", {
-            "model": args.model, "prompt": PROMPT, "stream": False,
-            "keep_alive": "5m", "options": options,
+            "model": args.model, "prompt": PROMPT, "think": False,
+            "stream": False, "keep_alive": "5m", "options": options,
         }, args.timeout)
         report["generate"] = response_summary(generate, "/api/generate")
 
         chat = post_json(args.base_url, "/api/chat", {
             "model": args.model,
             "messages": [{"role": "user", "content": PROMPT}],
-            "stream": False, "keep_alive": "5m", "options": options,
+            "think": False, "stream": False, "keep_alive": "5m",
+            "options": options,
         }, args.timeout)
         report["chat"] = response_summary(chat, "/api/chat")
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError,
