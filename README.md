@@ -338,9 +338,14 @@ Untuk agent: tool harus memiliki skema dan izin jelas; perubahan file dapat diti
 
 ## 15. Aturan Kerja Pengembangan
 
-1. Ikuti roadmap dan selesaikan fondasi sebelum fitur lanjutan.
-2. Jangan mengimplementasikan banyak komponen besar sekaligus.
-3. Uji setiap milestone sebelum melanjutkan.
+1. Ikuti roadmap, tetapi jangan biarkan eksperimen non-kritis menghambat implementasi aplikasi.
+2. Prioritaskan vertical slice yang dapat dijalankan dari awal hingga akhir.
+3. Jangan mengimplementasikan banyak komponen besar sekaligus.
+4. Gunakan pengujian terarah untuk jalur kritis dan regresi; jangan menuntut pengujian menyeluruh atau optimasi sempurna sebelum melanjutkan.
+5. Jadikan batas operasional dapat dikonfigurasi dan gunakan nilai default yang praktis. Contoh: batas default 500 dapat dinaikkan menjadi 750 bila 500 terlalu membatasi pekerjaan.
+6. Bedakan default yang dapat disesuaikan dari batas keselamatan maksimum. Batas output, context, retry, dan iterasi boleh dilonggarkan dengan alasan yang jelas; timeout, cancellation, permission checks, hard ceiling, dan perlindungan resource tetap wajib.
+7. Time-box eksperimen. Setelah blocker cukup dipahami untuk memilih implementasi yang aman, catat hasil dan lanjutkan pembangunan.
+8. Catat risiko yang belum selesai dan tunda optimasi yang tidak memblokir fitur.
 4. Jangan mengganti teknologi inti tanpa alasan teknis.
 5. Catat keputusan arsitektur penting dalam ADR.
 6. Pisahkan konfigurasi, secret, data pengguna, dan source code.
