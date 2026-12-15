@@ -139,6 +139,23 @@ The larger token budget did not resolve the missing final response: generation a
 
 Do not infer that the model cannot code from this benchmark alone. The fixed smoke prompt and missing final response mean no usable code was returned for functional evaluation. Before changing Ollama versions, model templates, or GPU settings, inspect the exact raw API response shape and model metadata/template in a separate diagnostic that does not persist private thinking text. Keep the raw benchmark JSON ignored and do not commit it.
 
+
+## CLI and model-template inspection (2026-12-15)
+
+After the 1,024-token recheck, the user inspected the local Ollama CLI and the model's generated Modelfile:
+
+- `ollama --version` reported CLI version `0.40.22`.
+- The earlier inventory recorded API/server version `0.40.21`; the new terminal output did not independently re-check the server version. Preserve this distinction rather than assuming the client/server mismatch has been resolved.
+- `ollama show qwen3.5:9b --modelfile` reported:
+  - `TEMPLATE {{ .Prompt }}`
+  - `RENDERER qwen3.5`
+  - `PARSER qwen3.5`
+  - Default model parameters: `top_p 0.95`, `presence_penalty 1.5`, `temperature 1`, and `top_k 20`.
+
+The Modelfile output exposes a simple prompt template together with Qwen-specific renderer and parser components. This is a useful diagnostic lead because the benchmark uses the generate API and observed a populated `thinking` field but an empty `response` field. It does not, by itself, establish a template defect or explain why the final response is absent. The benchmark explicitly supplies `temperature=0`, so the Modelfile's default temperature should not be assumed to be the effective benchmark temperature.
+
+The local blob paths and full embedded license text from the command output are intentionally not copied into this report. Next diagnosis should capture a redacted structural summary of the exact `/api/generate` response (field names, types, lengths, `done`, `done_reason`, and relevant timing/token metadata) without storing or displaying private thinking content. Also record the server version from the running service separately. Do not modify the model template or upgrade Ollama until this evidence is collected.
+
 ## Measurements to review
 
 - Exact model identity and size; Ollama client/server version.
