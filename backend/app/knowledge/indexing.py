@@ -1,0 +1,130 @@
+"""Backfill SQLite knowledge chunks into Qdrant and retrieve semantic matches."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from backend.app.config import get_settings
+from backend.app.knowledge.embeddings import create_embedding_client
+from backend.app.knowledge.vector_store import QdrantVectorStore
+
+
+def _load_chunks(db_path: Path) -> list[dict[str, Any]]:
+    if not db_path.exists():
+        return []
+    with sqlite3.connect(db_path) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            """SELECT c.chunk_id, c.document_id, c.content,
+                      d.title, d.source_id, d.canonical_url
+               FROM knowledge_chunks AS c
+               JOIN knowledge_documents AS d ON d.document_id = c.document_id
+               ORDER BY d.retrieved_at, c.document_id, c.chunk_index"""
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def rebuild_vector_index(
+    *,
+    db_path: Path | None = None,
+    qdrant_path: Path | None = None,
+    collection_name: str | None = None,
+    batch_size: int = 64,
+) -> dict[str, Any]:
+    """Rebuild the derived Qdrant index from canonical SQLite chunks.
+
+    Embedding requests remain bounded even when the local knowledge base grows.
+    A rebuild intentionally removes the previous collection before re-indexing.
+    """
+    if not 1 <= batch_size <= 64:
+        raise ValueError("Embedding batch size must be between 1 and 64")
+
+    settings = get_settings()
+    sqlite_file = Path(db_path or settings.sqlite_path)
+    vector_path = Path(qdrant_path or settings.qdrant_path)
+    collection = collection_name or settings.qdrant_collection_name
+    records = _load_chunks(sqlite_file)
+
+    with QdrantVectorStore(vector_path, collection) as store:
+        store.delete_collection()
+        if not records:
+            return {
+                "collection": collection,
+                "total_chunks": 0,
+                "indexed_chunks": 0,
+                "vector_size": None,
+            }
+
+        indexed = 0
+        vector_size: int | None = None
+        with create_embedding_client() as embedder:
+            for offset in range(0, len(records), batch_size):
+                batch = records[offset : offset + batch_size]
+                vectors = embedder.embed([record["content"] for record in batch])
+                if not vectors:
+                    raise RuntimeError("Embedding provider returned no vectors for a non-empty batch")
+                current_size = len(vectors[0])
+                if any(len(vector) != current_size for vector in vectors):
+                    raise RuntimeError("Embedding provider returned inconsistent vector dimensions")
+                if vector_size is None:
+                    vector_size = current_size
+                    store.ensure_collection(vector_size)
+                elif current_size != vector_size:
+                    raise RuntimeError("Embedding dimensions changed during the indexing run")
+                store.upsert(batch, vectors)
+                indexed += len(batch)
+
+        return {
+            "collection": collection,
+            "total_chunks": len(records),
+            "indexed_chunks": indexed,
+            "vector_size": vector_size,
+        }
+
+
+def search_semantic(
+    query: str,
+    *,
+    limit: int = 8,
+    db_path: Path | None = None,
+    qdrant_path: Path | None = None,
+    collection_name: str | None = None,
+) -> list[dict[str, Any]]:
+    """Search Qdrant, then hydrate matching chunk text and provenance from SQLite."""
+    if not query.strip():
+        return []
+    settings = get_settings()
+    sqlite_file = Path(db_path or settings.sqlite_path)
+    vector_path = Path(qdrant_path or settings.qdrant_path)
+    collection = collection_name or settings.qdrant_collection_name
+
+    with create_embedding_client() as embedder:
+        query_vector = embedder.embed([query])[0]
+    with QdrantVectorStore(vector_path, collection) as store:
+        matches = store.search(query_vector, limit)
+    if not matches or not sqlite_file.exists():
+        return []
+
+    ids = [match["chunk_id"] for match in matches]
+    placeholders = ",".join("?" for _ in ids)
+    with sqlite3.connect(sqlite_file) as connection:
+        connection.row_factory = sqlite3.Row
+        rows = connection.execute(
+            f"""SELECT c.chunk_id, c.document_id, c.chunk_index, c.content,
+                       d.title, d.canonical_url, d.source_id, d.source_domain,
+                       d.license, d.trust_level, d.verification_status
+                FROM knowledge_chunks AS c
+                JOIN knowledge_documents AS d ON d.document_id = c.document_id
+                WHERE c.chunk_id IN ({placeholders})""",
+            ids,
+        ).fetchall()
+    by_id = {row["chunk_id"]: dict(row) for row in rows}
+    results = []
+    for match in matches:
+        row = by_id.get(match["chunk_id"])
+        if row is not None:
+            row["vector_score"] = match["score"]
+            results.append(row)
+    return results
