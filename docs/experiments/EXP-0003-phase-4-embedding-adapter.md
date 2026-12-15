@@ -119,3 +119,30 @@ Increment 4.2 is therefore verified in the user's local environment.
 ## Increment 4.3 — Hybrid retrieval
 
 Added SQLite FTS5 + Qdrant semantic candidate fusion using Reciprocal Rank Fusion (RRF). The implementation preserves per-modality ranks, source labels, and the fused score. Unit tests cover overlap rewards, deterministic ordering, limit enforcement, and hybrid composition. User execution of the new test suite and endpoint remains pending.
+
+
+## Increment 4.3 — first local verification and import fix (2026-12-15)
+
+The user pulled the hybrid retrieval implementation and ran the test suite from the project virtual environment.
+
+Initial result:
+
+```text
+1 failed, 23 passed, 1 warning in 0.66s
+```
+
+The failing test was `test_search_hybrid_combines_both_sources`. Pytest's monkeypatch could not resolve `backend.app.knowledge.indexing.search_knowledge` because `indexing.py` called that function without importing it. This also explains the hybrid endpoint's HTTP 500 at the code level; the Uvicorn traceback was not supplied, so the runtime exception itself has not been independently captured.
+
+### Correction committed
+
+Commit `78560f35ea5847ad74fb968d6b4e13a83b3e407b` imports `search_knowledge` from `backend.app.knowledge.ingestion` into `indexing.py`. The ingestion module does not depend on the indexing module, so this import does not introduce a circular dependency.
+
+The user also confirmed that the project virtual environment is active and that `python -m pip install -e ".[dev,documents,knowledge]"` completed successfully. The setuptools license-table deprecation and editable-install warnings were non-fatal and are not part of the hybrid search defect.
+
+### Re-verification required
+
+- [x] Root cause identified from the failing test output and source inspection.
+- [x] Missing import fixed and committed.
+- [ ] User must pull the fix and rerun `python -m pytest -q`.
+- [ ] User must retry `GET /knowledge/search/hybrid?q=Python%20tutorial`.
+- [ ] Do not mark Increment 4.3 verified until both checks succeed.
