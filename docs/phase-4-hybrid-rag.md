@@ -25,17 +25,29 @@ Implemented in this increment:
 - Unit tests using HTTPX MockTransport; no Ollama daemon is needed for these unit tests.
 - Removed the optional Sentence Transformers dependency from the knowledge extra to avoid an unnecessary second ML runtime on the target laptop.
 
+## Increment 4.2 — Qdrant persistence and semantic retrieval
+
+Implemented in this increment:
+
+- Persistent Qdrant local-mode collection under the configured `data/qdrant/` path.
+- Deterministic UUID point IDs derived from SQLite chunk IDs.
+- Small provenance payloads only; canonical chunk text and document metadata remain in SQLite.
+- Dimension compatibility checks to prevent mixing vectors from different embedding configurations.
+- Bounded SQLite-to-Qdrant rebuild in batches of at most 64 chunks.
+- Semantic retrieval endpoint that embeds the query locally, searches Qdrant, then hydrates content and provenance from SQLite.
+- Unit tests for Qdrant persistence, deterministic retrieval, dimension mismatch, rebuild, and SQLite hydration.
+
+Rebuild is a destructive refresh of the derived collection. Run it as a single process; do not run multiple API workers or concurrent rebuilds against the same Qdrant path.
+
 ## Not yet implemented
 
-- Qdrant collection lifecycle and persistent vector adapter.
-- Backfill/rebuild of vectors from SQLite chunks.
-- Semantic search API and hybrid rank fusion.
+- Hybrid rank fusion between FTS5 and vector candidates.
 - Metadata filters and retrieval evaluation.
-- Runtime smoke test against the user's installed Ollama embedding model.
+- Hybrid rank fusion, metadata filters, reranking, and retrieval evaluation.
 
 ## Local setup for this increment
 
-The adapter uses the already installed HTTPX dependency. The next Qdrant increment will require installing the `knowledge` extra:
+The adapter uses the already installed HTTPX dependency. Qdrant local mode requires installing the `knowledge` extra:
 
 ```bash
 python -m pip install -e ".[dev,documents,knowledge]"
@@ -52,4 +64,4 @@ A minimal runtime probe can be run after the next API/test increment; do not con
 
 ## Verification
 
-The code and unit tests are committed, but have not been run in the user's local environment yet. Record the actual `python -m pytest -q` output and Ollama probe result in the experiment log before marking this increment verified.
+The embedding adapter unit tests and live Ollama embedding probe have been verified by the user. Qdrant integration tests and local API smoke tests are pending user execution.
