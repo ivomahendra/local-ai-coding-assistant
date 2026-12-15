@@ -258,10 +258,12 @@ Target eksperimen awal: 85–90% skor baseline pada kumpulan tugas yang ditentuk
 - [ ] Tetapkan model utama dan fallback.
 
 ### Phase 2 — Programming Knowledge Catalog
-- [ ] Definisikan taxonomy.
-- [ ] Definisikan metadata dan skema dokumen.
-- [ ] Buat daftar teknologi fundamental.
-- [ ] Tentukan kebijakan sumber, lisensi, versi, dan pembaruan.
+- [x] Definisikan taxonomy dan katalog kategori yang dapat dibaca program.
+- [x] Definisikan metadata dan JSON Schema dokumen pengetahuan.
+- [x] Buat registri awal sumber dokumentasi fundamental.
+- [x] Sediakan API read-only untuk kategori, daftar/detail sumber, dan skema dokumen.
+- [x] Tetapkan status lisensi awal sebagai perlu pemeriksaan sebelum pengambilan/redistribusi.
+- [ ] Tambahkan administrasi sumber dan status verifikasi setelah ingestion pipeline tersedia.
 
 ### Phase 3 — Initial Knowledge Acquisition
 - [ ] Buat crawler/research queue.
@@ -409,6 +411,7 @@ Status berikut mencerminkan tahap perencanaan, bukan klaim implementasi.
 | Target perangkat | Teridentifikasi |
 | Kandidat model | Perlu benchmark |
 | Arsitektur RAG | Dirancang |
+| Knowledge Catalog & Source Registry | Implementasi awal tersedia; ingestion belum dibuat |
 | Initial Knowledge Acquisition | Direncanakan |
 | Auto Browser | Direncanakan |
 | Coding Agent | Direncanakan |
