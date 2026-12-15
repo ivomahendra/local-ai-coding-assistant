@@ -1,1 +1,1 @@
-"""Programming knowledge catalog and source registry."""
+"""Programming knowledge catalog, acquisition, and local indexing."""\n
