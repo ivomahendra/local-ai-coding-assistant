@@ -1,6 +1,6 @@
 # ADR-0003 — Local embeddings through Ollama
 
-- Status: Accepted for the first Phase 4 increment
+- Status: Accepted
 - Date: 2026-12-15
 
 ## Context
@@ -18,6 +18,14 @@ The target laptop has 32 GB RAM and an NVIDIA MX330 with 2 GB VRAM. The local Ol
 5. Use Qdrant local persistent mode for the initial single-user deployment, avoiding a permanently running database service. Revisit server mode only if concurrent access, scale, or operational needs justify it.
 6. Keep vector storage under the ignored local `data/` directory. Never commit embeddings, document content, model files, or the Qdrant database to GitHub.
 7. Treat model changes as an index migration: vectors from different embedding models or dimensions must not be mixed in one collection.
+
+## Qdrant implementation constraints
+
+- Use one local Qdrant client/process for a given storage path; multiple backend workers must not share the same local path.
+- Store only stable chunk/document identifiers and provenance fields in Qdrant payloads. Fetch canonical chunk text from SQLite after retrieval.
+- Rebuild vectors in bounded batches (maximum 64) through the local Ollama embedding adapter.
+- Reject vector dimension mismatches. Changing the embedding model or its dimensions requires a deliberate full index rebuild.
+- The initial rebuild endpoint refreshes the derived collection destructively; avoid concurrent rebuilds or searches during that operation.
 
 ## Consequences
 
