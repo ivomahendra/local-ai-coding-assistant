@@ -25,8 +25,10 @@ The optional `knowledge` extra retains `qdrant-client` but removes `sentence-tra
 
 - [x] Changes committed to GitHub and fetched back for content verification.
 - [ ] User has not yet run the new test suite locally; no test pass is claimed for this increment.
-- [ ] No live request has yet been made to the user's Ollama embedding model from the new adapter.
-- [ ] Qdrant collection, vector backfill, semantic endpoint, and hybrid fusion are not implemented yet.
+- [x] User executed the live adapter probe: 2 embeddings returned, dimension 768, all values finite.
+- [x] Qdrant persistent adapter, SQLite backfill, and semantic search API implemented in Increment 4.2.
+- [ ] User must install the knowledge extra and run the Qdrant test suite and API smoke test.
+- [ ] Hybrid rank fusion, metadata filters, reranking, and retrieval evaluation remain pending.
 
 ## Local verification steps
 
@@ -40,9 +42,31 @@ ollama show nomic-embed-text:latest
 
 The model name can be overridden through `OLLAMA_EMBEDDING_MODEL`. Do not run embeddings on hosted services; this adapter is intentionally local-only.
 
+## Increment 4.2 implementation (2026-12-15)
+
+Added:
+- `backend/app/knowledge/vector_store.py`: persistent Qdrant local adapter, deterministic UUIDs, collection dimension checks, upsert, and vector search.
+- `backend/app/knowledge/indexing.py`: bounded SQLite chunk backfill and semantic retrieval that hydrates canonical text/provenance from SQLite.
+- `POST /knowledge/index/rebuild`: refreshes the local vector collection from SQLite.
+- `GET /knowledge/search/semantic?q=...`: local semantic retrieval endpoint.
+- `tests/test_knowledge_vector_store.py`: persistence, dimension mismatch, indexing, and hydration coverage.
+
+The API rebuild operation is intentionally single-process and destructive for the derived collection. Do not run concurrent workers or searches against the same Qdrant path during rebuild. A failed rebuild may require rerunning the operation after fixing the cause.
+
+### Pending local verification
+
+Install the Qdrant dependency and run:
+
+```bash
+python -m pip install -e ".[dev,documents,knowledge]"
+python -m pytest -q
+```
+
+Then use the API smoke-test instructions in the assistant response. Do not mark Qdrant or semantic retrieval verified until the user provides the actual output.
+
 ## Next increment
 
-Implement Qdrant local persistent collection management, deterministic point IDs, chunk backfill from SQLite, and semantic search. Then add hybrid rank fusion with FTS5 and run a live embedding smoke test. Treat embedding model or vector dimension changes as an index migration.
+Implement hybrid rank fusion between SQLite FTS5 and Qdrant semantic candidates, then metadata filters, reranking, and a small retrieval benchmark. Treat embedding model or vector dimension changes as an index migration.
 
 
 ## First local test run and test-fixture correction (2026-12-15)
