@@ -2,7 +2,7 @@
 
 - Date created: 2026-12-13
 - Inventory captured: 2026-12-13
-- Status: initial smoke benchmarks and 9B extended-token output-field diagnosis complete; API/template diagnosis and functional correctness tests pending
+- Status: initial smoke benchmarks and 9B extended-token output-field diagnosis complete; redacted generate/chat API probe added; API/template diagnosis and functional correctness tests pending
 - Related phase: Phase 1 — Ollama Model Manager & Benchmark
 
 ## Objective
@@ -178,3 +178,23 @@ Reports are written under `data/`, which is ignored by Git. Inspect and redact m
 ## Current outcome
 
 Inventory, initial smoke benchmarks, and both 256-token and 1,024-token 9B output-field rechecks are complete. The 4B run returned code at 11.46 tokens/s, with a correctness bug found in manual review. The 9B 256-token run generated at 7.15 tokens/s and returned no final response; the 1,024-token run generated at 6.68 tokens/s, populated a 3,655-character thinking field, and again returned no final response before reaching the token limit. The larger budget did not resolve the observed output behavior. The underlying cause remains undiagnosed; inspect API response/template behavior before changing Ollama configuration. Functional correctness tests remain pending. No final model selection has been made.
+
+
+## API response-shape probe (2026-12-15)
+
+A new diagnostic, `scripts/ollama_api_probe.py`, was added after the 1,024-token run continued to return an empty final `response`. It performs two short, sequential requests to the same installed model: one through `/api/generate` and one through `/api/chat`.
+
+The probe reports only structural metadata:
+- Ollama server version and local package/CLI version summaries.
+- Top-level response field names and field types.
+- Whether `response`, `message.content`, and the separate `thinking` fields are present, plus character counts.
+- Completion flags/reasons and token/timing counters.
+
+It deliberately does not print or persist generated text or private thinking content. It uses a short fixed prompt, deterministic options, and a default `num_predict` of 64. The requests may load the selected model into memory and keep it resident for five minutes; they do not download models or alter Ollama configuration.
+
+Run after pulling the commit:
+
+    python -m py_compile scripts/ollama_api_probe.py
+    python scripts/ollama_api_probe.py --model qwen3.5:9b
+
+Send the complete structural JSON output for analysis. Do not include raw model text, private thinking, or local blob paths. The result will help distinguish whether the empty final field is specific to the generate endpoint or also occurs through chat. This is a diagnostic comparison, not yet a confirmed root cause.
