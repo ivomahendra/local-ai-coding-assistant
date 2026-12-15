@@ -274,10 +274,10 @@ Target eksperimen awal: 85–90% skor baseline pada kumpulan tugas yang ditentuk
 - [x] Sediakan pencarian lokal awal melalui SQLite FTS5.
 - [ ] Recursive crawling, robots-aware research, quality verification, dan vector embeddings tetap menjadi pekerjaan lanjutan.
 ### Phase 4 — RAG Engine
-- [ ] Integrasikan Qdrant.
-- [ ] Integrasikan SQLite dan FTS5.
-- [ ] Integrasikan embedding lokal.
-- [ ] Implementasikan chunking dan hybrid search.
+- [x] Implementasikan adapter embedding lokal melalui Ollama `/api/embed` dengan batch dan validasi dimensi.
+- [ ] Integrasikan Qdrant local persistent mode sebagai indeks vektor yang dapat dibangun ulang.
+- [x] Pertahankan SQLite sebagai metadata store dan FTS5 sebagai jalur keyword search.
+- [ ] Implementasikan backfill/indexing chunk dan hybrid search.
 - [ ] Implementasikan metadata filtering dan reranking.
 - [ ] Implementasikan retrieval sufficiency evaluator.
 - [ ] Buat retrieval benchmark.
@@ -413,7 +413,7 @@ Status berikut mencerminkan tahap perencanaan, bukan klaim implementasi.
 | Kandidat model | Perlu benchmark |
 | Arsitektur RAG | Dirancang |
 | Knowledge Catalog & Source Registry | Implementasi tersedia dan diuji lokal oleh pengguna |
-| Initial Knowledge Acquisition | Vertical slice awal tersedia di GitHub; menunggu verifikasi runtime ingestion lokal |
+| Initial Knowledge Acquisition | Vertical slice ingestion + FTS5 berhasil diuji lokal: job completed, 3 chunk ditemukan, 10 tes lulus |
 | Auto Browser | Direncanakan |
 | Coding Agent | Direncanakan |
 | VS Code Extension | Direncanakan |
