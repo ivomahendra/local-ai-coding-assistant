@@ -1,0 +1,16 @@
+{
+  "categories": [
+    {"id":"programming_fundamentals","title":"Programming Fundamentals","description":"Core programming concepts, algorithms, data structures, debugging, and problem solving.","priority":1,"status":"planned"},
+    {"id":"language_docs","title":"Language Documentation","description":"Language syntax, standard libraries, runtimes, and language-specific best practices.","priority":1,"status":"planned"},
+    {"id":"frontend_knowledge","title":"Frontend Development","description":"HTML, CSS, JavaScript, TypeScript, browser APIs, and frontend frameworks.","priority":1,"status":"planned"},
+    {"id":"backend_knowledge","title":"Backend Development","description":"HTTP, APIs, server frameworks, authentication, and backend application design.","priority":1,"status":"planned"},
+    {"id":"database_knowledge","title":"Database Engineering","description":"SQL, relational modeling, transactions, indexing, and embedded or server databases.","priority":2,"status":"planned"},
+    {"id":"framework_docs","title":"Framework and Library Documentation","description":"Version-aware documentation and usage guidance for frameworks and libraries.","priority":1,"status":"planned"},
+    {"id":"software_architecture","title":"Software Architecture","description":"Architecture styles, modularity, SOLID, design patterns, and maintainability.","priority":2,"status":"planned"},
+    {"id":"ui_ux_knowledge","title":"UI and UX","description":"Design systems, responsive layouts, accessibility, interaction, and visual quality.","priority":1,"status":"planned"},
+    {"id":"testing_knowledge","title":"Testing and Debugging","description":"Unit, integration, end-to-end, visual testing, debugging, and quality assurance.","priority":1,"status":"planned"},
+    {"id":"devops_knowledge","title":"DevOps and Delivery","description":"Git, build tools, package management, containers, CI/CD, and deployment.","priority":2,"status":"planned"},
+    {"id":"project_memory","title":"Project Memory","description":"User-approved project conventions, architecture context, and workspace knowledge.","priority":3,"status":"planned"},
+    {"id":"solution_memory","title":"Verified Solution Memory","description":"Reviewed and reproducible fixes, implementation patterns, and validated solutions.","priority":3,"status":"planned"}
+  ]
+}
