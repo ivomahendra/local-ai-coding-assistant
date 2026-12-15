@@ -76,3 +76,17 @@ A minimal runtime probe can be run after the next API/test increment; do not con
 ## Verification
 
 The embedding adapter unit tests and live Ollama embedding probe have been verified by the user. Qdrant integration tests and local API smoke tests are pending user execution.
+
+
+## Updated verification record — 2026-12-15
+
+This section supersedes the earlier pending-verification statements above.
+
+The user confirmed:
+- Full local test suite: 24 passed, 1 warning in 0.61s.
+- Hybrid query for Python tutorial: HTTP 200, 3 results.
+- Hybrid query for Python list comprehension: HTTP 200, 3 results.
+
+The missing search_knowledge import was corrected in commit 78560f35ea5847ad74fb968d6b4e13a83b3e407b. The user pulled commit 856e718 and confirmed the rerun. Increment 4.3 is verified locally. The remaining Starlette/httpx deprecation warning is non-fatal.
+
+The small current corpus contains only three chunks from the Python documentation landing page. This verifies the integration path, not retrieval relevance/coverage. A curated benchmark remains required.
