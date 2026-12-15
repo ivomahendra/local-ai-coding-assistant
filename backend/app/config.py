@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     app_data_dir: Path = Path("./data")
     sqlite_path: Path = Path("./data/assistant.sqlite3")
     qdrant_path: Path = Path("./data/qdrant")
+    qdrant_collection_name: str = "knowledge_chunks"
 
     rag_top_k: int = Field(default=8, ge=1, le=100)
     rag_score_threshold: float = Field(default=0.35, ge=0.0, le=1.0)
