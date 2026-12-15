@@ -278,7 +278,7 @@ Target eksperimen awal: 85–90% skor baseline pada kumpulan tugas yang ditentuk
 - [x] Integrasikan Qdrant local persistent mode sebagai indeks vektor yang dapat dibangun ulang.
 - [x] Pertahankan SQLite sebagai metadata store dan FTS5 sebagai jalur keyword search.
 - [x] Implementasikan backfill/indexing chunk dan semantic search API.
-- [ ] Implementasikan hybrid rank fusion antara FTS5 dan Qdrant.
+- [x] Implementasikan hybrid rank fusion antara FTS5 dan Qdrant menggunakan RRF.
 - [ ] Implementasikan metadata filtering dan reranking.
 - [ ] Implementasikan retrieval sufficiency evaluator.
 - [ ] Buat retrieval benchmark.
