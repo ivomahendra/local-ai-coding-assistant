@@ -8,6 +8,7 @@ from typing import Any
 
 from backend.app.config import get_settings
 from backend.app.knowledge.embeddings import create_embedding_client
+from backend.app.knowledge.ingestion import search_knowledge
 from backend.app.knowledge.vector_store import QdrantVectorStore
 
 
