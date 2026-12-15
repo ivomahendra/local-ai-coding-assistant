@@ -13,6 +13,8 @@ import re
 import socket
 import sqlite3
 import uuid
+from contextlib import contextmanager
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from io import BytesIO
@@ -23,7 +25,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 from backend.app.config import get_settings
-from backend.app.knowledge.registry import get_source
+from backend.app.knowledge.service import get_source
 
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 3
@@ -96,10 +98,23 @@ def _connect(db_path: Path | None = None) -> sqlite3.Connection:
     return connection
 
 
+@contextmanager
+def _connection(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
+    connection = _connect(db_path)
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 def initialize_database(db_path: Path | None = None) -> None:
     """Create the local ingestion, document, chunk, and FTS5 tables."""
 
-    with _connect(db_path) as connection:
+    with _connection(db_path) as connection:
         connection.executescript(
             """
             CREATE TABLE IF NOT EXISTS ingestion_jobs (
