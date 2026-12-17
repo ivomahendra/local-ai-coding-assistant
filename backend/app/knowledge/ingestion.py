@@ -414,8 +414,8 @@ def run_ingestion_job(job_id: str, db_path: Path | None = None) -> None:
             connection.execute(
                 """INSERT INTO knowledge_documents
                    (document_id,title,canonical_url,source_id,source_domain,retrieved_at,
-                    license,trust_level,verification_status,content_hash)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                    license,trust_level,verification_status,version,content_hash)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     document_id,
                     title,
@@ -426,6 +426,7 @@ def run_ingestion_job(job_id: str, db_path: Path | None = None) -> None:
                     source.license,
                     source.trust_level,
                     "pending",
+                    source.version,
                     content_hash,
                 ),
             )
