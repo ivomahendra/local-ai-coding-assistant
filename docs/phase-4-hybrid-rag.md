@@ -90,3 +90,38 @@ The user confirmed:
 The missing search_knowledge import was corrected in commit 78560f35ea5847ad74fb968d6b4e13a83b3e407b. The user pulled commit 856e718 and confirmed the rerun. Increment 4.3 is verified locally. The remaining Starlette/httpx deprecation warning is non-fatal.
 
 The small current corpus contains only three chunks from the Python documentation landing page. This verifies the integration path, not retrieval relevance/coverage. A curated benchmark remains required.
+
+
+## Increment 4.4 — Metadata filtering (implementation committed; local verification pending)
+
+Implemented:
+- A shared immutable `KnowledgeFilters` model used by keyword, semantic, and hybrid retrieval.
+- Exact-match filters exposed as query parameters on all three search endpoints:
+  `source_id`, `source_domain`, `source_type`, `category`, `technology`, `language`, `version`, `license`, `trust_level`, and `verification_status`.
+- Catalog-backed filters (`source_type`, `category`, `technology`, `language`) resolve to registered source IDs. This is intentionally source-level metadata, not inferred from document body text.
+- SQLite remains canonical. An additive migration adds nullable `knowledge_documents.version` for existing databases; a registered source's optional `version` is copied to newly ingested documents.
+- FTS5 applies metadata predicates in SQL before ranking and limiting.
+- Qdrant stores filterable provenance payload fields and applies source-ID plus scalar metadata predicates before vector ranking. SQLite rechecks the same constraints when hydrating results.
+- Hybrid search passes the same filter object to both retrieval paths before RRF.
+- Tests were added for catalog metadata matching, source-domain/version/license/status constraints, hybrid filter parity, Qdrant source prefiltering, and Qdrant scalar payload filters.
+
+### Important migration and operational note
+
+The existing Qdrant collection does not contain the new scalar metadata payload fields. After pulling this increment, rebuild the derived vector index once using `POST /knowledge/index/rebuild`. The rebuild is destructive to the derived Qdrant collection but does not delete canonical SQLite documents or chunks. Run it as a single process and do not search concurrently against the same local Qdrant path during rebuild.
+
+### Metadata availability caveat
+
+- `source_type`, `category`, `technology`, and `language` are resolved from the checked-in source registry. A source may list multiple categories and technologies.
+- `version` is nullable. It becomes filterable for a source only after its optional `version` is explicitly declared in the source registry and the document is ingested again (or its metadata is otherwise populated). No version is guessed from a URL or page content.
+- Existing documents receive a null version through the additive migration; their other provenance values are preserved.
+- License values such as `review_required` are metadata labels, not legal approval. A `verified` document status is separate from license review.
+
+### Local verification required
+
+After pulling the latest main:
+1. Run `python -m pytest -q`.
+2. Run `POST /knowledge/index/rebuild` once to refresh Qdrant metadata payloads.
+3. Smoke-test keyword, semantic, and hybrid endpoints with matching and non-matching filters.
+4. Confirm an empty/non-matching filter returns zero results and that unfiltered queries still return results.
+
+Do not mark Increment 4.4 Verified until the user supplies the actual test output and API smoke-test results.
