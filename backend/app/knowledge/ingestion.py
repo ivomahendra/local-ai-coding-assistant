@@ -404,6 +404,13 @@ def run_ingestion_job(job_id: str, db_path: Path | None = None) -> None:
                 (source.id, final_url, content_hash),
             ).fetchone()
             if existing:
+                # Refresh catalog-controlled metadata even when document content is unchanged.
+                connection.execute(
+                    """UPDATE knowledge_documents
+                       SET license=?, trust_level=?, version=?
+                       WHERE document_id=?""",
+                    (source.license, source.trust_level, source.version, existing["document_id"]),
+                )
                 connection.execute(
                     """UPDATE ingestion_jobs SET status='duplicate', document_id=?,
                        updated_at=? WHERE job_id=?""",
