@@ -20,7 +20,8 @@ def _load_chunks(db_path: Path) -> list[dict[str, Any]]:
         connection.row_factory = sqlite3.Row
         rows = connection.execute(
             """SELECT c.chunk_id, c.document_id, c.content,
-                      d.title, d.source_id, d.canonical_url
+                      d.title, d.source_id, d.canonical_url, d.source_domain,
+                      d.license, d.trust_level, d.verification_status, d.version
                FROM knowledge_chunks AS c
                JOIN knowledge_documents AS d ON d.document_id = c.document_id
                ORDER BY d.retrieved_at, c.document_id, c.chunk_index"""
@@ -47,6 +48,7 @@ def rebuild_vector_index(
     sqlite_file = Path(db_path or settings.sqlite_path)
     vector_path = Path(qdrant_path or settings.qdrant_path)
     collection = collection_name or settings.qdrant_collection_name
+    initialize_database(sqlite_file)
     records = _load_chunks(sqlite_file)
 
     with QdrantVectorStore(vector_path, collection) as store:
@@ -111,11 +113,18 @@ def search_semantic(
         query_vector = embedder.embed([query])[0]
     active_filters = filters or KnowledgeFilters()
     source_ids = active_filters.resolve_source_ids()
-    # Fetch a bounded candidate pool so SQL-only filters do not prematurely empty
-    # a small result set. Qdrant applies registry-backed source restrictions itself.
-    candidate_limit = 20 if filters and any(vars(filters).values()) else max(1, min(limit, 20))
+    metadata_filters = {
+        field: getattr(active_filters, field)
+        for field in ("source_domain", "version", "license", "trust_level", "verification_status")
+        if getattr(active_filters, field) is not None
+    }
     with QdrantVectorStore(vector_path, collection) as store:
-        matches = store.search(query_vector, candidate_limit, source_ids=source_ids)
+        matches = store.search(
+            query_vector,
+            limit,
+            source_ids=source_ids,
+            metadata_filters=metadata_filters,
+        )
     if not matches or not sqlite_file.exists():
         return []
 
