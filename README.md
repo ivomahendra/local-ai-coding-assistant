@@ -281,7 +281,7 @@ Roadmap rinci, urutan increment, dependensi, dan kriteria keluar tiap fase dipel
 - [x] Pertahankan SQLite sebagai metadata store dan FTS5 sebagai jalur keyword search.
 - [x] Implementasikan backfill/indexing chunk dan semantic search API.
 - [x] Implementasikan hybrid rank fusion antara FTS5 dan Qdrant menggunakan RRF.
-- [x] Implementasikan metadata filtering (Phase 4.4; verifikasi lokal menunggu).
+- [x] Implementasikan metadata filtering (Phase 4.4; verifikasi lokal menunggu; [catatan eksperimen](docs/experiments/EXP-0004-phase-4-metadata-filtering.md)).
 - [ ] Implementasikan reranking.
 - [ ] Implementasikan retrieval sufficiency evaluator.
 - [ ] Buat retrieval benchmark.
