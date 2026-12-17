@@ -110,3 +110,31 @@ def test_rebuild_indexes_chunks_and_semantic_search_hydrates_sqlite(
     assert results[0]["source_id"] == "python-docs"
     assert results[0]["verification_status"] == "pending"
     assert results[0]["vector_score"] > 0.99
+
+
+
+def test_qdrant_search_can_prefilter_by_source_id(tmp_path: Path) -> None:
+    path = tmp_path / "qdrant-filter"
+    records = [
+        {
+            "chunk_id": "chunk-python",
+            "document_id": "doc-python",
+            "source_id": "python-docs",
+            "title": "Python",
+            "canonical_url": "https://docs.python.org/",
+        },
+        {
+            "chunk_id": "chunk-mdn",
+            "document_id": "doc-mdn",
+            "source_id": "mdn-web",
+            "title": "MDN",
+            "canonical_url": "https://developer.mozilla.org/",
+        },
+    ]
+    with QdrantVectorStore(path) as store:
+        store.ensure_collection(3)
+        store.upsert(records, [[1.0, 0.0, 0.0], [0.9, 0.1, 0.0]])
+        results = store.search([1.0, 0.0, 0.0], limit=10, source_ids=["python-docs"])
+
+    assert [item["chunk_id"] for item in results] == ["chunk-python"]
+    assert QdrantVectorStore.point_id("chunk-python")
