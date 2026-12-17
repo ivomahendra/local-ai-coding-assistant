@@ -1,7 +1,7 @@
 # Local AI Coding Assistant
 
 > Dokumen arah proyek, arsitektur, dan roadmap pengembangan  
-> Status: Implementasi bertahap — Phase 4.3 terverifikasi lokal  
+> Status: Implementasi bertahap — Phase 4.3 terverifikasi; Phase 4.4 menunggu verifikasi lokal  
 > Bahasa: Indonesia  
 > Target: Linux lokal, VS Code, Ollama
 
@@ -281,7 +281,8 @@ Roadmap rinci, urutan increment, dependensi, dan kriteria keluar tiap fase dipel
 - [x] Pertahankan SQLite sebagai metadata store dan FTS5 sebagai jalur keyword search.
 - [x] Implementasikan backfill/indexing chunk dan semantic search API.
 - [x] Implementasikan hybrid rank fusion antara FTS5 dan Qdrant menggunakan RRF.
-- [ ] Implementasikan metadata filtering dan reranking.
+- [x] Implementasikan metadata filtering (Phase 4.4; verifikasi lokal menunggu).
+- [ ] Implementasikan reranking.
 - [ ] Implementasikan retrieval sufficiency evaluator.
 - [ ] Buat retrieval benchmark.
 
@@ -414,7 +415,7 @@ Status berikut berdasarkan implementasi repository dan hasil pengujian lokal yan
 | Visi dan sasaran | Dirumuskan |
 | Target perangkat | Teridentifikasi |
 | Kandidat model | Perlu benchmark |
-| Arsitektur RAG | Dirancang |
+| RAG Engine | Phase 4.3 terverifikasi; Phase 4.4 metadata filtering diimplementasikan, menunggu verifikasi lokal |
 | Knowledge Catalog & Source Registry | Implementasi tersedia dan diuji lokal oleh pengguna |
 | Initial Knowledge Acquisition | Vertical slice ingestion + FTS5 berhasil diuji lokal; lihat verification log |
 | Auto Browser | Belum dimulai |
