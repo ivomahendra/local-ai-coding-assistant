@@ -126,6 +126,7 @@ def test_qdrant_search_can_prefilter_by_source_id(tmp_path: Path) -> None:
             "license": "review_required",
             "trust_level": "primary",
             "verification_status": "pending",
+            "version": "3.15",
         },
         {
             "chunk_id": "chunk-mdn",
@@ -146,7 +147,11 @@ def test_qdrant_search_can_prefilter_by_source_id(tmp_path: Path) -> None:
             [1.0, 0.0, 0.0],
             limit=10,
             source_ids=["python-docs"],
-            metadata_filters={"source_domain": "docs.python.org", "verification_status": "pending"},
+            metadata_filters={
+                "source_domain": "docs.python.org",
+                "verification_status": "pending",
+                "version": "3.15",
+            },
         )
         wrong_license = store.search(
             [1.0, 0.0, 0.0],
