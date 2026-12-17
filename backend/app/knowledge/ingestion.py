@@ -24,8 +24,8 @@ import httpx
 from pydantic import BaseModel, Field
 
 from backend.app.config import get_settings
-from backend.app.knowledge.service import get_source
 from backend.app.knowledge.filters import KnowledgeFilters
+from backend.app.knowledge.service import get_source
 
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 3
