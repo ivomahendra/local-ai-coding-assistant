@@ -20,7 +20,7 @@ Fase hanya boleh menjadi Verified jika automated tests yang relevan lulus, smoke
 | 1 | Ollama Model Manager & Benchmark | Planned | Inventaris, adapter, routing, tool calling, benchmark model pada perangkat target. |
 | 2 | Programming Knowledge Catalog | Implemented | Taxonomy, metadata/schema, registry sumber dan API katalog. Administrasi verifikasi lanjutan masih diperlukan. |
 | 3 | Initial Knowledge Acquisition | Verified | Bounded ingestion, parsing, deduplication, SQLite persistence, FTS5 search; job dan pencarian lokal berhasil. Recursive crawling dan quality verification tetap backlog. |
-| 4 | RAG Engine | In progress — increment 4.3 verified | Embedding Ollama, Qdrant persistence, semantic search, hybrid RRF. Lanjutkan filter, reranking, sufficiency evaluator, benchmark retrieval. |
+| 4 | RAG Engine | In progress — increment 4.3 verified; 4.4 implemented, verification pending | Embedding Ollama, Qdrant persistence, semantic search, hybrid RRF. Lanjutkan filter, reranking, sufficiency evaluator, benchmark retrieval. |
 | 5 | Auto Browser On-Demand | Planned | Research multi-sumber yang dibatasi, pemeriksaan versi/kualitas/lisensi, ingestion ulang, cache dan prompt-injection defense. |
 | 6 | Project Context Engine | Planned | Workspace scan aman, ignore/sensitive-file rules, bahasa/dependency/symbol detection, cross-file context. |
 | 7 | Coding Agent Core | Planned | Task planning, model routing, tool permissions, file patch, terminal, test/debug loop, approval/audit. |
@@ -37,7 +37,7 @@ Fase hanya boleh menjadi Verified jika automated tests yang relevan lulus, smoke
 | 4.1 | Local Ollama embedding adapter | Verified | Validasi input/output, dimensi 768, live probe Ollama dan unit tests. |
 | 4.2 | Qdrant persistence + semantic retrieval | Verified | Rebuild index, hydrate canonical content dari SQLite, semantic endpoint, integration tests. |
 | 4.3 | Hybrid retrieval via Reciprocal Rank Fusion | Verified | FTS5 + Qdrant, deterministic fusion, rank/provenance fields, 24 tests pass, dua query API HTTP 200. |
-| 4.4 | Metadata filtering | Planned | Filter aman dan teruji untuk source/domain, technology/language/version, source type, license/verification status; keyword dan semantic/hybrid behavior konsisten. |
+| 4.4 | Metadata filtering | Implemented — verification pending | Filter aman dan teruji untuk source/domain, technology/language/version, source type, license/verification status; keyword dan semantic/hybrid behavior konsisten. |
 | 4.5 | Reranking | Planned | Candidate rerank terukur; model/resource budget sesuai laptop; fallback dan timeout. |
 | 4.6 | Retrieval sufficiency evaluator | Planned | Evaluator memutuskan cukup/tidak cukup berdasarkan evidence, threshold, dan coverage; tidak mengarang kepastian. |
 | 4.7 | Curated retrieval benchmark | Planned | Dataset query, expected relevant chunks, metrics (Recall@k, MRR/nDCG), baseline dan regression report. |
@@ -79,4 +79,4 @@ Metadata filter dikerjakan sebelum reranking agar kandidat yang tidak layak dapa
 
 ## Status terakhir
 
-Per 2026-12-15, Phase 4.3 terverifikasi lokal: 24 automated tests passed (1 non-fatal Starlette/httpx deprecation warning) dan dua query hybrid mengembalikan HTTP 200 dengan tiga hasil masing-masing. Rincian lengkap ada di verification log.
+Per 2026-12-17, Phase 4.3 terverifikasi lokal: 24 automated tests passed (1 non-fatal Starlette/httpx deprecation warning) dan dua query hybrid mengembalikan HTTP 200. Phase 4.4 metadata filtering telah diimplementasikan pada GitHub; pengujian lokal dan API smoke test oleh pengguna masih menunggu. Rincian ada di verification log.
