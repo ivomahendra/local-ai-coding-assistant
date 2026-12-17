@@ -89,6 +89,15 @@ class QdrantVectorStore:
                 key: record[key]
                 for key in ("chunk_id", "document_id", "source_id", "title", "canonical_url")
             }
+            for key in (
+                "source_domain",
+                "license",
+                "trust_level",
+                "verification_status",
+                "version",
+            ):
+                if record.get(key) is not None:
+                    payload[key] = record[key]
             points.append(
                 models.PointStruct(
                     id=self.point_id(str(record["chunk_id"])),
@@ -107,20 +116,27 @@ class QdrantVectorStore:
         vector: list[float],
         limit: int = 8,
         source_ids: list[str] | None = None,
+        metadata_filters: dict[str, str] | None = None,
     ) -> list[dict[str, Any]]:
         """Search vectors, optionally restricting candidates to registered source IDs."""
         if not self.collection_exists() or source_ids == []:
             return []
-        query_filter = None
+        must_conditions = []
         if source_ids is not None:
-            query_filter = models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key="source_id",
-                        match=models.MatchAny(any=source_ids),
-                    )
-                ]
+            must_conditions.append(
+                models.FieldCondition(
+                    key="source_id",
+                    match=models.MatchAny(any=source_ids),
+                )
             )
+        for key, value in (metadata_filters or {}).items():
+            must_conditions.append(
+                models.FieldCondition(
+                    key=key,
+                    match=models.MatchValue(value=value),
+                )
+            )
+        query_filter = models.Filter(must=must_conditions) if must_conditions else None
         response = self._client.query_points(
             collection_name=self.collection_name,
             query=vector,
