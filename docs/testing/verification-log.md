@@ -16,7 +16,7 @@ Setiap entri idealnya berisi tanggal dan commit yang diuji; environment dan comm
 | Phase 4.1 Ollama embeddings | 17 passed; live probe 2 vectors, dimensi 768, semua finite | Verified |
 | Phase 4.2 Qdrant + semantic search | 20 passed; rebuild 3/3 chunks; semantic endpoint 3 results | Verified |
 | Phase 4.3 Hybrid RRF | 24 passed; dua hybrid query HTTP 200 | Verified |
-| Phase 4.4 metadata filtering | Belum diuji | Planned |
+| Phase 4.4 metadata filtering | Implementasi + regression tests committed; belum dijalankan pengguna | Verification pending |
 
 ## Phase 3 — Initial Knowledge Acquisition
 
@@ -113,3 +113,27 @@ The test corpus contains only three chunks from the Python documentation landing
 - Do not mark a feature verified based only on unit tests when a local runtime smoke test is required.
 - Never include secrets, tokens, raw private logs, personal data, or full unfiltered diagnostic dumps.
 - Link each substantial entry to the experiment document, source commit, and relevant test files when available.
+
+
+## Phase 4.4 — Metadata filtering
+
+### Implementation record — 2026-12-17
+
+**Status: implemented on GitHub; local test and runtime verification pending.**
+
+Changes committed:
+- Added `backend/app/knowledge/filters.py` with a shared exact-match filter model.
+- Added query parameters to keyword, semantic, and hybrid search routes: source ID/domain, source type, category, technology, language, version, license, trust level, and verification status.
+- Registry-backed attributes resolve to source IDs; they are not inferred from arbitrary page text.
+- Added an additive SQLite migration for nullable document version metadata. Registered source version is copied to newly ingested documents when explicitly provided.
+- Added filterable provenance payload fields to Qdrant and source-ID restrictions; SQLite rechecks predicates after vector candidate hydration.
+- Added regression tests for keyword filters, catalog filters, version, source domain, hybrid filter parity, and Qdrant payload filtering.
+
+**Operational requirement:** the existing Qdrant collection predates the new metadata payload. After pulling, run `POST /knowledge/index/rebuild` once before testing filtered semantic/hybrid search. This rebuild refreshes only the derived vector collection; canonical SQLite chunks/documents remain intact. Run it without concurrent searches or multiple API workers sharing the local Qdrant path.
+
+**Verification not yet claimed:**
+- No pytest result has been supplied for this increment.
+- No API smoke-test output has been supplied for filtered keyword/semantic/hybrid routes.
+- Increment 4.4 remains verification pending until those checks pass.
+
+**Known metadata limitation:** version remains null unless explicitly set on a registered source; the system does not guess a version from a URL or content. License status and content verification status remain independent fields.
