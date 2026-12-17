@@ -44,11 +44,11 @@ def test_rrf_rejects_invalid_rank_constant() -> None:
 def test_search_hybrid_combines_both_sources(monkeypatch) -> None:
     monkeypatch.setattr(
         "backend.app.knowledge.indexing.search_knowledge",
-        lambda query, limit, db_path: [{"chunk_id": "from-fts", "content": "keyword"}],
+        lambda query, limit, db_path, filters=None: [{"chunk_id": "from-fts", "content": "keyword"}],
     )
     monkeypatch.setattr(
         "backend.app.knowledge.indexing.search_semantic",
-        lambda query, limit, db_path, qdrant_path, collection_name: [
+        lambda query, limit, db_path, qdrant_path, collection_name, filters=None: [
             {"chunk_id": "from-vector", "content": "semantic"}
         ],
     )
@@ -57,3 +57,24 @@ def test_search_hybrid_combines_both_sources(monkeypatch) -> None:
 
     assert {item["chunk_id"] for item in results} == {"from-fts", "from-vector"}
     assert all(item["rrf_score"] > 0 for item in results)
+
+
+
+def test_search_hybrid_passes_same_filters_to_both_retrievers(monkeypatch) -> None:
+    seen = {}
+    filters = object()
+
+    def keyword(query, limit, db_path, filters=None):
+        seen["keyword"] = filters
+        return [{"chunk_id": "keyword-hit"}]
+
+    def semantic(query, limit, db_path, qdrant_path, collection_name, filters=None):
+        seen["semantic"] = filters
+        return [{"chunk_id": "semantic-hit"}]
+
+    monkeypatch.setattr("backend.app.knowledge.indexing.search_knowledge", keyword)
+    monkeypatch.setattr("backend.app.knowledge.indexing.search_semantic", semantic)
+
+    search_hybrid("python tutorial", filters=filters)
+
+    assert seen == {"keyword": filters, "semantic": filters}
