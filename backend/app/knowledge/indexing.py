@@ -9,7 +9,7 @@ from typing import Any
 from backend.app.config import get_settings
 from backend.app.knowledge.embeddings import create_embedding_client
 from backend.app.knowledge.filters import KnowledgeFilters
-from backend.app.knowledge.ingestion import search_knowledge
+from backend.app.knowledge.ingestion import initialize_database, search_knowledge
 from backend.app.knowledge.vector_store import QdrantVectorStore
 
 
@@ -102,6 +102,10 @@ def search_semantic(
     sqlite_file = Path(db_path or settings.sqlite_path)
     vector_path = Path(qdrant_path or settings.qdrant_path)
     collection = collection_name or settings.qdrant_collection_name
+    if not sqlite_file.exists():
+        return []
+    # Apply additive SQLite schema migrations before hydrating legacy records.
+    initialize_database(sqlite_file)
 
     with create_embedding_client() as embedder:
         query_vector = embedder.embed([query])[0]
