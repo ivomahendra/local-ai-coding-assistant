@@ -28,6 +28,7 @@ class KnowledgeSource(BaseModel):
     trust_level: Literal["primary", "secondary"] = "primary"
     license: str = Field(default="review_required", min_length=2, max_length=100)
     language: str = "en"
+    version: str | None = Field(default=None, max_length=80)
     enabled: bool = True
     notes: str | None = Field(default=None, max_length=500)
 
