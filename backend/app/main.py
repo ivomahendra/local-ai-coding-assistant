@@ -1,8 +1,9 @@
 """FastAPI application entry point."""
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query
 
 from backend.app.config import get_settings
+from backend.app.knowledge.filters import KnowledgeFilters
 from backend.app.knowledge.ingestion import (
     IngestionJobCreate,
     create_job,
@@ -16,6 +17,33 @@ from backend.app.knowledge.embeddings import EmbeddingError
 from backend.app.knowledge.indexing import rebuild_vector_index, search_hybrid, search_semantic
 from backend.app.knowledge.vector_store import VectorStoreError
 from backend.app.knowledge.service import get_source, list_categories, list_sources
+
+def get_knowledge_filters(
+    source_id: str | None = Query(default=None, max_length=100),
+    source_domain: str | None = Query(default=None, max_length=255),
+    source_type: str | None = Query(default=None, max_length=40),
+    category: str | None = Query(default=None, max_length=80),
+    technology: str | None = Query(default=None, max_length=100),
+    language: str | None = Query(default=None, max_length=20),
+    version: str | None = Query(default=None, max_length=80),
+    license: str | None = Query(default=None, max_length=100),
+    trust_level: str | None = Query(default=None, max_length=30),
+    verification_status: str | None = Query(default=None, max_length=30),
+) -> KnowledgeFilters:
+    """Collect exact-match metadata constraints shared by all retrieval routes."""
+    return KnowledgeFilters(
+        source_id=source_id,
+        source_domain=source_domain,
+        source_type=source_type,
+        category=category,
+        technology=technology,
+        language=language,
+        version=version,
+        license=license,
+        trust_level=trust_level,
+        verification_status=verification_status,
+    )
+
 
 settings = get_settings()
 app = FastAPI(
@@ -124,11 +152,12 @@ async def rebuild_knowledge_index() -> dict:
 async def semantic_knowledge_search(
     q: str = Query(min_length=2, max_length=300),
     limit: int = Query(default=8, ge=1, le=20),
+    filters: KnowledgeFilters = Depends(get_knowledge_filters),
 ) -> dict:
     """Retrieve semantically similar chunks using local Ollama embeddings and Qdrant."""
 
     try:
-        results = search_semantic(q, limit=limit)
+        results = search_semantic(q, limit=limit, filters=filters)
     except (EmbeddingError, VectorStoreError, RuntimeError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {"query": q, "results": results, "total": len(results)}
@@ -137,11 +166,12 @@ async def semantic_knowledge_search(
 async def hybrid_knowledge_search(
     q: str = Query(min_length=2, max_length=300),
     limit: int = Query(default=8, ge=1, le=20),
+    filters: KnowledgeFilters = Depends(get_knowledge_filters),
 ) -> dict:
     """Combine SQLite FTS5 and local Qdrant semantic retrieval with RRF."""
 
     try:
-        results = search_hybrid(q, limit=limit)
+        results = search_hybrid(q, limit=limit, filters=filters)
     except (EmbeddingError, VectorStoreError, RuntimeError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {"query": q, "results": results, "total": len(results)}
@@ -151,8 +181,9 @@ async def hybrid_knowledge_search(
 async def knowledge_search(
     q: str = Query(min_length=2, max_length=300),
     limit: int = Query(default=8, ge=1, le=20),
+    filters: KnowledgeFilters = Depends(get_knowledge_filters),
 ) -> dict:
     """Search locally indexed chunks using SQLite full-text search."""
 
-    results = search_knowledge(q, limit)
+    results = search_knowledge(q, limit, filters=filters)
     return {"query": q, "results": results, "total": len(results)}
