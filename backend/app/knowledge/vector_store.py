@@ -102,12 +102,29 @@ class QdrantVectorStore:
             wait=True,
         )
 
-    def search(self, vector: list[float], limit: int = 8) -> list[dict[str, Any]]:
-        if not self.collection_exists():
+    def search(
+        self,
+        vector: list[float],
+        limit: int = 8,
+        source_ids: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Search vectors, optionally restricting candidates to registered source IDs."""
+        if not self.collection_exists() or source_ids == []:
             return []
+        query_filter = None
+        if source_ids is not None:
+            query_filter = models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="source_id",
+                        match=models.MatchAny(any=source_ids),
+                    )
+                ]
+            )
         response = self._client.query_points(
             collection_name=self.collection_name,
             query=vector,
+            query_filter=query_filter,
             limit=max(1, min(limit, 20)),
             with_payload=True,
             with_vectors=False,
