@@ -3,7 +3,9 @@
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query
 
 from backend.app.config import get_settings
+from backend.app.knowledge.embeddings import EmbeddingError
 from backend.app.knowledge.filters import KnowledgeFilters
+from backend.app.knowledge.indexing import rebuild_vector_index, search_hybrid, search_semantic
 from backend.app.knowledge.ingestion import (
     IngestionJobCreate,
     create_job,
@@ -13,10 +15,8 @@ from backend.app.knowledge.ingestion import (
     search_knowledge,
 )
 from backend.app.knowledge.schemas import KnowledgeCatalogResponse, KnowledgeSourcesResponse
-from backend.app.knowledge.embeddings import EmbeddingError
-from backend.app.knowledge.indexing import rebuild_vector_index, search_hybrid, search_semantic
-from backend.app.knowledge.vector_store import VectorStoreError
 from backend.app.knowledge.service import get_source, list_categories, list_sources
+from backend.app.knowledge.vector_store import VectorStoreError
 
 def get_knowledge_filters(
     source_id: str | None = Query(default=None, max_length=100),
@@ -161,6 +161,7 @@ async def semantic_knowledge_search(
     except (EmbeddingError, VectorStoreError, RuntimeError) as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return {"query": q, "results": results, "total": len(results)}
+
 
 @app.get("/knowledge/search/hybrid", tags=["knowledge"])
 async def hybrid_knowledge_search(
