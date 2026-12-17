@@ -39,9 +39,13 @@ Implemented in this increment:
 
 Rebuild is a destructive refresh of the derived collection. Run it as a single process; do not run multiple API workers or concurrent rebuilds against the same Qdrant path.
 
-## Not yet implemented
+## Remaining Phase 4 work
 
-- Metadata filters, reranking, retrieval sufficiency evaluation, and retrieval benchmark.
+- Reranking.
+- Retrieval sufficiency evaluation.
+- Curated retrieval benchmark.
+
+Metadata filtering is implemented in Increment 4.4 below; its local verification is pending.
 
 ## Increment 4.3 — Hybrid rank fusion
 
@@ -75,7 +79,7 @@ A minimal runtime probe can be run after the next API/test increment; do not con
 
 ## Verification
 
-The embedding adapter unit tests and live Ollama embedding probe have been verified by the user. Qdrant integration tests and local API smoke tests are pending user execution.
+Increment 4.1–4.3 verification results are recorded below and in the experiment log. Increment 4.4 has been implemented, but its new tests and API smoke checks still require user execution.
 
 
 ## Updated verification record — 2026-12-15
