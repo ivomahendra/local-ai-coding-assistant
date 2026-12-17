@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 
 from backend.app.config import get_settings
 from backend.app.knowledge.service import get_source
+from backend.app.knowledge.filters import KnowledgeFilters
 
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 3
@@ -137,6 +138,7 @@ def initialize_database(db_path: Path | None = None) -> None:
                 license TEXT NOT NULL,
                 trust_level TEXT NOT NULL,
                 verification_status TEXT NOT NULL,
+                version TEXT,
                 content_hash TEXT NOT NULL,
                 UNIQUE(source_id, canonical_url, content_hash)
             );
@@ -165,6 +167,15 @@ def initialize_database(db_path: Path | None = None) -> None:
             CREATE INDEX IF NOT EXISTS idx_knowledge_chunks_document
                 ON knowledge_chunks(document_id);
             """
+        )
+        document_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(knowledge_documents)")
+        }
+        if "version" not in document_columns:
+            connection.execute("ALTER TABLE knowledge_documents ADD COLUMN version TEXT")
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_knowledge_documents_version "
+            "ON knowledge_documents(version)"
         )
 
 
@@ -447,26 +458,33 @@ def run_ingestion_job(job_id: str, db_path: Path | None = None) -> None:
             )
 
 
-def search_knowledge(query: str, limit: int = 8, db_path: Path | None = None) -> list[dict]:
-    """Search indexed chunks using local SQLite FTS5."""
+def search_knowledge(
+    query: str,
+    limit: int = 8,
+    db_path: Path | None = None,
+    filters: KnowledgeFilters | None = None,
+) -> list[dict]:
+    """Search FTS5 and apply exact metadata filters before ranking/limiting."""
 
     terms = re.findall(r"[A-Za-z0-9_]{2,}", query)
     if not terms:
         return []
     fts_query = " OR ".join(f'"{term}"' for term in terms[:12])
     initialize_database(db_path)
+    where_sql, filter_params = (filters or KnowledgeFilters()).sql_clause()
     with _connection(db_path) as connection:
         rows = connection.execute(
-            """SELECT knowledge_chunks_fts.chunk_id, knowledge_chunks_fts.document_id,
+            f"""SELECT knowledge_chunks_fts.chunk_id, knowledge_chunks_fts.document_id,
                       knowledge_chunks_fts.title, knowledge_chunks_fts.content,
                       knowledge_chunks_fts.source_id, knowledge_chunks_fts.canonical_url,
-                      d.license, d.trust_level, d.verification_status
+                      d.source_domain, d.license, d.trust_level, d.verification_status,
+                      d.version
                FROM knowledge_chunks_fts
                JOIN knowledge_documents AS d
                  ON d.document_id=knowledge_chunks_fts.document_id
-               WHERE knowledge_chunks_fts MATCH ?
+               WHERE knowledge_chunks_fts MATCH ? AND {where_sql}
                ORDER BY bm25(knowledge_chunks_fts)
                LIMIT ?""",
-            (fts_query, max(1, min(limit, 20))),
+            (fts_query, *filter_params, max(1, min(limit, 20))),
         ).fetchall()
     return [dict(row) for row in rows]
