@@ -14,7 +14,7 @@ The filter layer must preserve SQLite as the canonical metadata store and use Qd
 Committed to GitHub main:
 - `backend/app/knowledge/filters.py`: immutable `KnowledgeFilters`, registry-backed source resolution, and parameterized SQL predicates.
 - `backend/app/main.py`: common query parameters for all retrieval endpoints.
-- `backend/app/knowledge/ingestion.py`: additive SQLite migration for nullable `version`; keyword search applies metadata predicates before ranking/limit; ingestion stores optional source version.
+- `backend/app/knowledge/ingestion.py`: additive SQLite migration for nullable `version`; keyword search applies metadata predicates before ranking/limit; ingestion stores optional source version and refreshes catalog-controlled license/trust/version metadata when a duplicate document is encountered.
 - `backend/app/knowledge/schemas.py`: optional `version` field on `KnowledgeSource`.
 - `backend/app/knowledge/indexing.py`: semantic and hybrid paths receive the same filter object; Qdrant candidates are hydrated and rechecked against SQLite.
 - `backend/app/knowledge/vector_store.py`: scalar metadata payload and Qdrant exact-match filter support.
@@ -40,7 +40,7 @@ Catalog-derived filters resolve to source IDs; they are not inferred from page t
 ## Migration and operational requirements
 
 - Existing SQLite databases are migrated additively by adding nullable `knowledge_documents.version`; existing rows are preserved.
-- Existing Qdrant payloads do not contain the new scalar metadata fields. After pulling this change, rebuild the derived vector collection once with `POST /knowledge/index/rebuild`.
+- Existing Qdrant payloads do not contain the new scalar metadata fields. After pulling this change, rebuild the derived vector collection once with `POST /knowledge/index/rebuild`. Rebuild again after catalog metadata changes affect already-indexed documents.
 - Rebuild deletes/recreates only the derived Qdrant collection. Canonical documents and chunks in SQLite are not deleted.
 - Run rebuild as a single process. Do not run concurrent searches or multiple API workers against the same local Qdrant path during rebuild.
 - Version remains unset unless a registered source explicitly declares `version`. No version is guessed from URL paths or page content.
