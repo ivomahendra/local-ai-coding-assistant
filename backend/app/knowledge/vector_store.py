@@ -97,7 +97,7 @@ class QdrantVectorStore:
                 "version",
             ):
                 if record.get(key) is not None:
-                    payload[key] = record[key]
+                    payload[key] = str(record[key]).casefold()
             points.append(
                 models.PointStruct(
                     id=self.point_id(str(record["chunk_id"])),
@@ -133,7 +133,7 @@ class QdrantVectorStore:
             must_conditions.append(
                 models.FieldCondition(
                     key=key,
-                    match=models.MatchValue(value=value),
+                    match=models.MatchValue(value=str(value).casefold()),
                 )
             )
         query_filter = models.Filter(must=must_conditions) if must_conditions else None
