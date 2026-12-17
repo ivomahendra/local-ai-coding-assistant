@@ -122,6 +122,10 @@ def test_qdrant_search_can_prefilter_by_source_id(tmp_path: Path) -> None:
             "source_id": "python-docs",
             "title": "Python",
             "canonical_url": "https://docs.python.org/",
+            "source_domain": "docs.python.org",
+            "license": "review_required",
+            "trust_level": "primary",
+            "verification_status": "pending",
         },
         {
             "chunk_id": "chunk-mdn",
@@ -129,12 +133,28 @@ def test_qdrant_search_can_prefilter_by_source_id(tmp_path: Path) -> None:
             "source_id": "mdn-web",
             "title": "MDN",
             "canonical_url": "https://developer.mozilla.org/",
+            "source_domain": "developer.mozilla.org",
+            "license": "review_required",
+            "trust_level": "primary",
+            "verification_status": "pending",
         },
     ]
     with QdrantVectorStore(path) as store:
         store.ensure_collection(3)
         store.upsert(records, [[1.0, 0.0, 0.0], [0.9, 0.1, 0.0]])
-        results = store.search([1.0, 0.0, 0.0], limit=10, source_ids=["python-docs"])
+        results = store.search(
+            [1.0, 0.0, 0.0],
+            limit=10,
+            source_ids=["python-docs"],
+            metadata_filters={"source_domain": "docs.python.org", "verification_status": "pending"},
+        )
+        wrong_license = store.search(
+            [1.0, 0.0, 0.0],
+            limit=10,
+            source_ids=["python-docs"],
+            metadata_filters={"license": "Apache-2.0"},
+        )
 
     assert [item["chunk_id"] for item in results] == ["chunk-python"]
+    assert wrong_license == []
     assert QdrantVectorStore.point_id("chunk-python")
