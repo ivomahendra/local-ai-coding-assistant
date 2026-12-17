@@ -8,6 +8,7 @@ from typing import Any
 
 from backend.app.config import get_settings
 from backend.app.knowledge.embeddings import create_embedding_client
+from backend.app.knowledge.filters import KnowledgeFilters
 from backend.app.knowledge.ingestion import search_knowledge
 from backend.app.knowledge.vector_store import QdrantVectorStore
 
@@ -92,8 +93,9 @@ def search_semantic(
     db_path: Path | None = None,
     qdrant_path: Path | None = None,
     collection_name: str | None = None,
+    filters: KnowledgeFilters | None = None,
 ) -> list[dict[str, Any]]:
-    """Search Qdrant, then hydrate matching chunk text and provenance from SQLite."""
+    """Search Qdrant, then hydrate canonical rows and apply metadata filters."""
     if not query.strip():
         return []
     settings = get_settings()
@@ -103,23 +105,29 @@ def search_semantic(
 
     with create_embedding_client() as embedder:
         query_vector = embedder.embed([query])[0]
+    active_filters = filters or KnowledgeFilters()
+    source_ids = active_filters.resolve_source_ids()
+    # Fetch a bounded candidate pool so SQL-only filters do not prematurely empty
+    # a small result set. Qdrant applies registry-backed source restrictions itself.
+    candidate_limit = 20 if filters and any(vars(filters).values()) else max(1, min(limit, 20))
     with QdrantVectorStore(vector_path, collection) as store:
-        matches = store.search(query_vector, limit)
+        matches = store.search(query_vector, candidate_limit, source_ids=source_ids)
     if not matches or not sqlite_file.exists():
         return []
 
     ids = [match["chunk_id"] for match in matches]
     placeholders = ",".join("?" for _ in ids)
+    where_sql, filter_params = active_filters.sql_clause()
     with sqlite3.connect(sqlite_file) as connection:
         connection.row_factory = sqlite3.Row
         rows = connection.execute(
             f"""SELECT c.chunk_id, c.document_id, c.chunk_index, c.content,
                        d.title, d.canonical_url, d.source_id, d.source_domain,
-                       d.license, d.trust_level, d.verification_status
+                       d.license, d.trust_level, d.verification_status, d.version
                 FROM knowledge_chunks AS c
                 JOIN knowledge_documents AS d ON d.document_id = c.document_id
-                WHERE c.chunk_id IN ({placeholders})""",
-            ids,
+                WHERE c.chunk_id IN ({placeholders}) AND {where_sql}""",
+            (*ids, *filter_params),
         ).fetchall()
     by_id = {row["chunk_id"]: dict(row) for row in rows}
     results = []
@@ -128,7 +136,7 @@ def search_semantic(
         if row is not None:
             row["vector_score"] = match["score"]
             results.append(row)
-    return results
+    return results[: max(1, min(limit, 20))]
 
 
 def reciprocal_rank_fusion(
@@ -187,13 +195,14 @@ def search_hybrid(
     db_path: Path | None = None,
     qdrant_path: Path | None = None,
     collection_name: str | None = None,
+    filters: KnowledgeFilters | None = None,
 ) -> list[dict[str, Any]]:
-    """Combine SQLite FTS5 keyword candidates and Qdrant semantic candidates."""
+    """Combine keyword and semantic candidates under the same metadata filters."""
     if not query.strip():
         return []
     candidate_limit = max(1, min(limit * 2, 40))
     keyword_results = search_knowledge(
-        query, limit=candidate_limit, db_path=db_path
+        query, limit=candidate_limit, db_path=db_path, filters=filters
     )
     semantic_results = search_semantic(
         query,
@@ -201,6 +210,7 @@ def search_hybrid(
         db_path=db_path,
         qdrant_path=qdrant_path,
         collection_name=collection_name,
+        filters=filters,
     )
     return reciprocal_rank_fusion(
         keyword_results,
